@@ -61,10 +61,15 @@ chrome.runtime.onConnect.addListener((port) => {
       const system = buildSystemPrompt({ userName: settings.userName, signature: settings.signature })
       const user = buildUserPrompt(msg.request)
 
+      // Abort the in-flight request when the content script disconnects the port
+      // (the Stop button, or the panel closing).
+      const controller = new AbortController()
+      port.onDisconnect.addListener(() => controller.abort())
+
       if (mode === 'cloud') {
         post({ type: 'STATUS', text: 'Contacting Claude…' })
         const { text } = await generateCloud(
-          { apiKey: settings.anthropicKey, model: settings.cloudModel, system, user },
+          { apiKey: settings.anthropicKey, model: settings.cloudModel, system, user, signal: controller.signal },
           (d) => post({ type: 'CHUNK', text: d }),
         )
         post({ type: 'DONE', text: sanitizeDraft(text, settings.userName) })
@@ -74,7 +79,7 @@ chrome.runtime.onConnect.addListener((port) => {
       if (mode === 'ollama') {
         post({ type: 'STATUS', text: `Writing on-device via Ollama (${settings.ollamaModel})…` })
         const { text } = await generateOllama(
-          { baseUrl: settings.ollamaUrl, model: settings.ollamaModel, system, user },
+          { baseUrl: settings.ollamaUrl, model: settings.ollamaModel, system, user, signal: controller.signal },
           (d) => post({ type: 'CHUNK', text: d }),
           (s) => post({ type: 'STATUS', text: s }),
         )
@@ -101,6 +106,7 @@ chrome.runtime.onConnect.addListener((port) => {
         }
       }
       chrome.runtime.onMessage.addListener(relay)
+      port.onDisconnect.addListener(() => chrome.runtime.onMessage.removeListener(relay))
 
       chrome.runtime.sendMessage({
         type: 'LOCAL_GENERATE',

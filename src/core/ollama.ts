@@ -14,7 +14,7 @@ export interface OllamaResult {
 }
 
 export async function generateOllama(
-  opts: { baseUrl: string; model: string; system: string; user: string },
+  opts: { baseUrl: string; model: string; system: string; user: string; signal?: AbortSignal },
   onDelta?: (text: string) => void,
   onStatus?: (text: string) => void,
 ): Promise<OllamaResult> {
@@ -33,6 +33,7 @@ export async function generateOllama(
           { role: 'user', content: opts.user },
         ],
       }),
+      signal: opts.signal,
     })
   } catch {
     throw new Error(
