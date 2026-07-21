@@ -33,7 +33,14 @@ export default defineManifest({
   },
   content_scripts: [
     {
-      matches: ['https://mail.google.com/*', 'https://outlook.office.com/*', 'https://outlook.live.com/*'],
+      // Outlook web now serves from outlook.cloud.microsoft (new M365 domain);
+      // keep office.com/live.com for tenants/accounts still on the old hosts.
+      matches: [
+        'https://mail.google.com/*',
+        'https://outlook.office.com/*',
+        'https://outlook.live.com/*',
+        'https://outlook.cloud.microsoft/*',
+      ],
       js: ['src/content/main.ts'],
       run_at: 'document_idle',
     },
@@ -42,7 +49,12 @@ export default defineManifest({
   web_accessible_resources: [
     {
       resources: ['src/offscreen/offscreen.html'],
-      matches: ['https://mail.google.com/*', 'https://outlook.office.com/*', 'https://outlook.live.com/*'],
+      matches: [
+        'https://mail.google.com/*',
+        'https://outlook.office.com/*',
+        'https://outlook.live.com/*',
+        'https://outlook.cloud.microsoft/*',
+      ],
     },
   ],
 })
