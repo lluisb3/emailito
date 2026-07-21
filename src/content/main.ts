@@ -3,7 +3,7 @@
 // email content beyond the moment a request is in flight.
 
 import { PORT_NAME, type GenerateMessage, type PortResponse } from '../core/messages'
-import { getSettings, onSettingsChanged } from '../core/settings'
+import { getSettings, onSettingsChanged, saveSettings } from '../core/settings'
 import type { MailAdapter } from './adapter'
 import { gmailAdapter } from './gmail-dom'
 import { outlookAdapter } from './outlook-dom'
@@ -46,6 +46,22 @@ const panel = new Panel({
   },
   onOpenSettings: () => chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS' }),
   onOpened: () => void applyToneForCurrentContact(),
+  onCloudSetupSubmit: (key) => {
+    if (!key) {
+      panel.setStatus('Enter your Anthropic key, or choose an on-device mode.', true)
+      return
+    }
+    void saveSettings({ anthropicKey: key, cloudDisclosureAccepted: true }).then(() => {
+      panel.hideCloudSetup()
+      panel.setStatus('Cloud enabled. Generating…')
+      if (lastArgs) void generate(lastArgs.instruction, lastArgs.tone, lastArgs.mode)
+    })
+  },
+  onCloudSetupCancel: () => {
+    panel.hideCloudSetup()
+    panel.setMode('ollama')
+    panel.setStatus('Staying on-device. Pick Ollama or Browser, or add a key later in Settings.')
+  },
 })
 
 // Set the tone dropdown for whoever we're replying to now: the saved tone if we
@@ -110,6 +126,17 @@ async function generate(instruction: string, tone: Tone, mode: Mode) {
   } else {
     resolved = mode
     panel.setStatus('Preparing…')
+  }
+
+  // First-run cloud gate: if this resolves to Cloud but there's no key or the
+  // user hasn't accepted the disclosure, show the setup instead of erroring.
+  if (resolved === 'cloud') {
+    const settings = await getSettings()
+    if (!settings.anthropicKey || !settings.cloudDisclosureAccepted) {
+      panel.setGenerating(false)
+      panel.showCloudSetup(settings.anthropicKey)
+      return
+    }
   }
 
   const port = chrome.runtime.connect({ name: PORT_NAME })

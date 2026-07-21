@@ -56,6 +56,14 @@ textarea { resize: vertical; min-height: 54px; }
 .actions button { flex: 1 1 45%; padding: 8px; font-size: 13px; font-weight: 600; border-radius: 8px; cursor: pointer; border: 1px solid #dadce0; background: #f8f9fa; color: #3c4043; }
 .actions .insert { flex-basis: 100%; background: #6c5ce7; color: #fff; border: none; }
 .note { font-size: 11px; color: #80868b; margin-top: 10px; line-height: 1.4; }
+.cloudsetup { display: none; }
+.cloudsetup h3 { margin: 2px 0 6px; font-size: 15px; color: #202124; }
+.cloudsetup p { font-size: 12.5px; color: #444; line-height: 1.5; margin: 8px 0; }
+.cloudsetup input { width: 100%; padding: 8px 10px; font-size: 13px; border: 1px solid #dadce0; border-radius: 8px; }
+.cloudsetup .hint { font-size: 11px; color: #80868b; margin: 6px 0 0; }
+.cloudactions { display: flex; gap: 8px; margin-top: 14px; }
+.cloudactions button { flex: 1; padding: 9px; font-size: 12.5px; font-weight: 600; border-radius: 8px; cursor: pointer; border: 1px solid #dadce0; background: #f8f9fa; color: #3c4043; }
+.cloudactions .primary { border: none; }
 `
 
 export interface GenerateArgs {
@@ -70,6 +78,10 @@ export interface PanelCallbacks {
   onRegenerate: () => void
   /** Fired each time the panel is opened (used to apply per-contact tone). */
   onOpened?: () => void
+  /** First-run cloud setup: user saved their key (and accepted the disclosure). */
+  onCloudSetupSubmit?: (apiKey: string) => void
+  /** First-run cloud setup: user chose to stay on-device. */
+  onCloudSetupCancel?: () => void
   onInsert: (text: string) => void
   onCopy: (text: string) => void
   onOpenSettings: () => void
@@ -89,6 +101,9 @@ export class Panel {
   private modeBtns: Record<Mode, HTMLButtonElement> = {} as any
   private mode: Mode = 'auto'
   private generating = false
+  private controlsEl!: HTMLElement
+  private cloudSetupEl!: HTMLElement
+  private cloudKeyInput!: HTMLInputElement
 
   constructor(private cb: PanelCallbacks) {
     const host = document.createElement('div')
@@ -130,30 +145,43 @@ export class Panel {
         <button data-act="close" title="Close">✕</button>
       </div>
       <div class="body">
-        <div class="modewrap">
-          <button class="modebtn" data-mode="auto">Auto<span class="sub">recommended</span></button>
-          <button class="modebtn" data-mode="local">Browser<span class="sub">WebGPU</span></button>
-          <button class="modebtn" data-mode="ollama">Ollama<span class="sub">local app</span></button>
-          <button class="modebtn" data-mode="cloud">Cloud<span class="sub">your key</span></button>
+        <div data-el="controls">
+          <div class="modewrap">
+            <button class="modebtn" data-mode="auto">Auto<span class="sub">recommended</span></button>
+            <button class="modebtn" data-mode="local">Browser<span class="sub">WebGPU</span></button>
+            <button class="modebtn" data-mode="ollama">Ollama<span class="sub">local app</span></button>
+            <button class="modebtn" data-mode="cloud">Cloud<span class="sub">your key</span></button>
+          </div>
+          <label>What should the reply say?</label>
+          <textarea data-el="instruction" placeholder="e.g. politely decline, propose next Tuesday"></textarea>
+          <label>Tone</label>
+          <select data-el="tone">${TONES.map((t) => `<option value="${t}">${t}</option>`).join('')}</select>
+          <button class="primary" data-el="gen">Generate reply</button>
+          <div class="status" data-el="status"></div>
+          <div class="bar" data-el="bar"><i data-el="barfill"></i></div>
+          <div class="out" data-el="out">
+            <label>Draft (edit freely)</label>
+            <textarea data-el="outtext" style="min-height:150px"></textarea>
+            <div class="actions">
+              <button data-act="discard">Discard</button>
+              <button data-act="regen">↻ Regenerate</button>
+              <button data-act="copy">Copy</button>
+              <button class="insert" data-act="insert">Insert into reply</button>
+            </div>
+          </div>
+          <div class="note" data-el="note"></div>
         </div>
-        <label>What should the reply say?</label>
-        <textarea data-el="instruction" placeholder="e.g. politely decline, propose next Tuesday"></textarea>
-        <label>Tone</label>
-        <select data-el="tone">${TONES.map((t) => `<option value="${t}">${t}</option>`).join('')}</select>
-        <button class="primary" data-el="gen">Generate reply</button>
-        <div class="status" data-el="status"></div>
-        <div class="bar" data-el="bar"><i data-el="barfill"></i></div>
-        <div class="out" data-el="out">
-          <label>Draft (edit freely)</label>
-          <textarea data-el="outtext" style="min-height:150px"></textarea>
-          <div class="actions">
-            <button data-act="discard">Discard</button>
-            <button data-act="regen">↻ Regenerate</button>
-            <button data-act="copy">Copy</button>
-            <button class="insert" data-act="insert">Insert into reply</button>
+        <div class="cloudsetup" data-el="cloudsetup">
+          <h3>Use Cloud (Claude)?</h3>
+          <p>Cloud writes higher-quality drafts. To do that, this email is sent to Anthropic using <b>your own API key</b>. Anthropic doesn't train on it by default and, on a zero-retention tier, doesn't store it — but it <b>is</b> processed in plaintext on their servers (a contractual guarantee, not a cryptographic one). The on-device modes (Ollama / Browser) keep everything on your machine.</p>
+          <label>Your Anthropic API key</label>
+          <input type="password" data-el="cloudkey" placeholder="sk-ant-…" autocomplete="off" />
+          <p class="hint">Stored only in this browser. Get one at console.anthropic.com.</p>
+          <div class="cloudactions">
+            <button data-act="cloudcancel">Use on-device instead</button>
+            <button class="primary" data-act="cloudsave">Save &amp; use Cloud</button>
           </div>
         </div>
-        <div class="note" data-el="note"></div>
       </div>`
     this.root.appendChild(panel)
     this.panelEl = panel
@@ -167,6 +195,9 @@ export class Panel {
     this.outWrap = $('[data-el="out"]')
     this.outText = $('[data-el="outtext"]')
     this.genBtn = $('[data-el="gen"]')
+    this.controlsEl = $('[data-el="controls"]')
+    this.cloudSetupEl = $('[data-el="cloudsetup"]')
+    this.cloudKeyInput = $('[data-el="cloudkey"]')
     this.modeBtns.auto = $('[data-mode="auto"]')
     this.modeBtns.local = $('[data-mode="local"]')
     this.modeBtns.ollama = $('[data-mode="ollama"]')
@@ -185,6 +216,9 @@ export class Panel {
       this.setStatus('')
     }
     ;(panel.querySelector('[data-act="regen"]') as HTMLButtonElement).onclick = () => this.cb.onRegenerate()
+    ;(panel.querySelector('[data-act="cloudsave"]') as HTMLButtonElement).onclick = () =>
+      this.cb.onCloudSetupSubmit?.(this.cloudKeyInput.value.trim())
+    ;(panel.querySelector('[data-act="cloudcancel"]') as HTMLButtonElement).onclick = () => this.cb.onCloudSetupCancel?.()
 
     this.genBtn.onclick = () => {
       if (this.generating) {
@@ -268,5 +302,18 @@ export class Panel {
     this.outWrap.classList.add('show')
     this.outText.value = text
     this.outText.scrollTop = this.outText.scrollHeight
+  }
+
+  /** First-run cloud disclosure + key entry (replaces the normal controls). */
+  showCloudSetup(prefillKey = '') {
+    this.cloudKeyInput.value = prefillKey
+    this.controlsEl.style.display = 'none'
+    this.cloudSetupEl.style.display = 'block'
+    this.cloudKeyInput.focus()
+  }
+
+  hideCloudSetup() {
+    this.cloudSetupEl.style.display = 'none'
+    this.controlsEl.style.display = 'block'
   }
 }
