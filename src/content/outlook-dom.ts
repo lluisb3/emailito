@@ -38,12 +38,9 @@ function hasOpenThread(): boolean {
 }
 
 function getSubject(): string {
-  // OWA renders the subject as a heading in the reading pane header.
-  const el = firstMatch([
-    'div[role="main"] [role="heading"]',
-    'div[aria-label="Reading Pane"] [role="heading"]',
-    'span[role="heading"]',
-  ])
+  // The subject lives in an element whose id ends in "_SUBJECT" (verified in the
+  // live OWA DOM); fall back to the reading-pane heading.
+  const el = firstMatch(['[id$="_SUBJECT"]', 'div[role="main"] [role="heading"]', 'span[role="heading"]'])
   return el?.textContent?.trim() ?? ''
 }
 
