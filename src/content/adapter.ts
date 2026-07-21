@@ -12,6 +12,8 @@ export interface MailAdapter {
   getSubject(): string
   /** The visible messages of the open thread, oldest first. */
   getThread(): ThreadMessage[]
+  /** The person being replied to (sender of the latest message), for tone memory. */
+  getContact(): string | undefined
   /** Insert the draft into an open reply box; false if none is open. */
   insertIntoCompose(text: string): boolean
 }
