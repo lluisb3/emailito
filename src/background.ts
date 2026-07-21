@@ -9,7 +9,7 @@
 
 import { PORT_NAME, type GenerateMessage, type OffscreenMessage, type PortResponse } from './core/messages'
 import { getSettings } from './core/settings'
-import { buildSystemPrompt, buildUserPrompt } from './core/prompt'
+import { buildSystemPrompt, buildUserPrompt, sanitizeDraft } from './core/prompt'
 import { generateCloud } from './core/cloud'
 import { generateOllama } from './core/ollama'
 
@@ -58,7 +58,7 @@ chrome.runtime.onConnect.addListener((port) => {
     try {
       const settings = await getSettings()
       const mode = msg.mode ?? settings.mode
-      const system = buildSystemPrompt(settings.signature)
+      const system = buildSystemPrompt({ userName: settings.userName, signature: settings.signature })
       const user = buildUserPrompt(msg.request)
 
       if (mode === 'cloud') {
@@ -67,7 +67,7 @@ chrome.runtime.onConnect.addListener((port) => {
           { apiKey: settings.anthropicKey, model: settings.cloudModel, system, user },
           (d) => post({ type: 'CHUNK', text: d }),
         )
-        post({ type: 'DONE', text })
+        post({ type: 'DONE', text: sanitizeDraft(text, settings.userName) })
         return
       }
 
@@ -78,7 +78,7 @@ chrome.runtime.onConnect.addListener((port) => {
           (d) => post({ type: 'CHUNK', text: d }),
           (s) => post({ type: 'STATUS', text: s }),
         )
-        post({ type: 'DONE', text })
+        post({ type: 'DONE', text: sanitizeDraft(text, settings.userName) })
         return
       }
 
@@ -93,7 +93,7 @@ chrome.runtime.onConnect.addListener((port) => {
         if (m.type === 'LOCAL_STATUS') post({ type: 'STATUS', text: m.text, progress: m.progress })
         else if (m.type === 'LOCAL_CHUNK') post({ type: 'CHUNK', text: m.text })
         else if (m.type === 'LOCAL_DONE') {
-          post({ type: 'DONE', text: m.text })
+          post({ type: 'DONE', text: sanitizeDraft(m.text, settings.userName) })
           chrome.runtime.onMessage.removeListener(relay)
         } else if (m.type === 'LOCAL_ERROR') {
           post({ type: 'ERROR', message: m.message })

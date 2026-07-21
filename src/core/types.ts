@@ -52,7 +52,9 @@ export interface Settings {
   /** Ollama model tag, e.g. "llama3.2" or "qwen2.5:7b" (must be pulled locally). */
   ollamaModel: string
   tone: Tone
-  /** Optional signature appended to drafts. */
+  /** The user's name — used to sign replies (prevents "[Your Name]" placeholders). */
+  userName: string
+  /** Optional full signature block appended to drafts (overrides plain name sign-off). */
   signature: string
   /** User has acknowledged what cloud mode means for privacy. */
   cloudDisclosureAccepted: boolean
@@ -69,6 +71,7 @@ export const DEFAULT_SETTINGS: Settings = {
   // like qwen3 either think for a long time or leak reasoning into the draft.
   ollamaModel: 'llama3.2:3b',
   tone: 'professional',
+  userName: '',
   signature: '',
   cloudDisclosureAccepted: false,
 }
