@@ -1,0 +1,72 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>emailito</title>
+    <!-- Office.js must be loaded from Microsoft's CDN (not bundled). -->
+    <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+    <link rel="stylesheet" href="./taskpane.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header><span class="logo">✍️</span> <b>emailito</b></header>
+
+      <label>What should the reply say?</label>
+      <textarea data-el="instruction" placeholder="e.g. politely decline, propose next Tuesday"></textarea>
+
+      <label>Tone</label>
+      <select data-el="tone">
+        <option value="professional">professional</option>
+        <option value="friendly">friendly</option>
+        <option value="concise">concise</option>
+        <option value="warm">warm</option>
+        <option value="formal">formal</option>
+        <option value="direct">direct</option>
+      </select>
+
+      <button class="primary" data-el="generate">Generate reply</button>
+      <div class="status" data-el="status"></div>
+
+      <label>Draft (edit freely)</label>
+      <textarea class="draft" data-el="draft"></textarea>
+      <div class="actions">
+        <button data-el="discard">Discard</button>
+        <button data-el="copy">Copy</button>
+        <button class="primary" data-el="insert">Insert into reply</button>
+      </div>
+
+      <details class="settings">
+        <summary>Settings</summary>
+        <label>Engine
+          <select data-el="mode">
+            <option value="cloud">Cloud (Claude — your key)</option>
+            <option value="ollama">Ollama (local app)</option>
+          </select>
+        </label>
+        <label>Your name (signs replies)
+          <input type="text" data-el="userName" placeholder="e.g. Lluis Borras" />
+        </label>
+        <label>Anthropic API key (cloud)
+          <input type="password" data-el="key" placeholder="sk-ant-…" autocomplete="off" />
+        </label>
+        <label>Cloud model
+          <select data-el="cloudModel">
+            <option value="claude-sonnet-5">Claude Sonnet 5</option>
+            <option value="claude-opus-4-8">Claude Opus 4.8</option>
+            <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5</option>
+          </select>
+        </label>
+        <label>Ollama URL
+          <input type="text" data-el="ollamaUrl" placeholder="http://localhost:11434" />
+        </label>
+        <label>Ollama model
+          <input type="text" data-el="ollamaModel" placeholder="llama3.2:3b" />
+        </label>
+        <button data-el="saveSettings">Save settings</button>
+        <p class="hint">Privacy: Ollama runs locally (nothing leaves your machine). Cloud sends the email to Anthropic with your own key — not stored, not trained on by default.</p>
+      </details>
+    </main>
+    <script type="module" src="./taskpane.ts"></script>
+  </body>
+</html>

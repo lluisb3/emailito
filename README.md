@@ -66,7 +66,7 @@ content script (Gmail DOM only)  ⇄  background service worker (router)
 
 ## Roadmap
 
-- [ ] **Outlook** via an Office.js add-in (reuses `core/`).
+- [x] **Outlook** via an Office.js add-in (reuses `core/`) — see [OUTLOOK.md](OUTLOOK.md).
 - [ ] Harden Gmail DOM reading with [InboxSDK](https://www.inboxsdk.com/).
 - [ ] Token streaming into the panel for faster perceived responses.
 - [ ] "Max Trust" cloud tier: open-weight model in a confidential-computing
