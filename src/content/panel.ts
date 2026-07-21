@@ -68,6 +68,8 @@ export interface PanelCallbacks {
   onGenerate: (args: GenerateArgs) => void
   onStop: () => void
   onRegenerate: () => void
+  /** Fired each time the panel is opened (used to apply per-contact tone). */
+  onOpened?: () => void
   onInsert: (text: string) => void
   onCopy: (text: string) => void
   onOpenSettings: () => void
@@ -219,6 +221,7 @@ export class Panel {
   open() {
     this.panelEl.classList.add('open')
     this.setModeWithNote(this.mode)
+    this.cb.onOpened?.()
   }
   close() {
     this.panelEl.classList.remove('open')

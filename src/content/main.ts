@@ -8,6 +8,7 @@ import type { MailAdapter } from './adapter'
 import { gmailAdapter } from './gmail-dom'
 import { outlookAdapter } from './outlook-dom'
 import type { Mode, ResolvedMode, Tone } from '../core/types'
+import { getRememberedTone, rememberTone } from '../core/tone-memory'
 import { hasUsableWebGPU } from './capability'
 import { Panel } from './panel'
 
@@ -44,6 +45,17 @@ const panel = new Panel({
     panel.setStatus('Copied to clipboard ✓')
   },
   onOpenSettings: () => chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS' }),
+  onOpened: () => {
+    // If we've replied to this contact before, pre-select the tone we used.
+    const contact = adapter.getContact()
+    if (!contact) return
+    void getRememberedTone(contact).then((tone) => {
+      if (tone) {
+        panel.setTone(tone)
+        panel.setStatus(`Using your saved tone for this contact: ${tone}`)
+      }
+    })
+  },
 })
 
 // Initialise panel mode/tone from saved settings, and keep in sync.
@@ -68,6 +80,8 @@ async function generate(instruction: string, tone: Tone, mode: Mode) {
   }
 
   lastArgs = { instruction, tone, mode }
+  // Remember this tone for this contact so it's pre-selected next time.
+  void rememberTone(adapter.getContact(), tone)
   panel.setGenerating(true)
   panel.resetOutput()
 
