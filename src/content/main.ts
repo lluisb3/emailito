@@ -45,18 +45,29 @@ const panel = new Panel({
     panel.setStatus('Copied to clipboard ✓')
   },
   onOpenSettings: () => chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS' }),
-  onOpened: () => {
-    // If we've replied to this contact before, pre-select the tone we used.
-    const contact = adapter.getContact()
-    if (!contact) return
-    void getRememberedTone(contact).then((tone) => {
-      if (tone) {
-        panel.setTone(tone)
-        panel.setStatus(`Using your saved tone for this contact: ${tone}`)
-      }
-    })
-  },
+  onOpened: () => void applyToneForCurrentContact(),
 })
+
+// Set the tone dropdown for whoever we're replying to now: the saved tone if we
+// have one, otherwise the default — so switching contacts always reflects THAT
+// contact, not the last tone used with anyone.
+async function applyToneForCurrentContact() {
+  const settings = await getSettings()
+  const remembered = await getRememberedTone(adapter.getContact())
+  panel.setTone(remembered ?? settings.tone)
+  if (remembered) panel.setStatus(`Using your saved tone for this contact: ${remembered}`)
+}
+
+// Re-apply when the user opens a different email (SPA URL change), even if the
+// panel stayed open. Gmail changes the hash; Outlook changes the path.
+let lastUrl = location.href
+setInterval(() => {
+  if (location.href === lastUrl) return
+  lastUrl = location.href
+  setTimeout(() => {
+    if (adapter.hasOpenThread()) void applyToneForCurrentContact()
+  }, 600)
+}, 1000)
 
 // Initialise panel mode/tone from saved settings, and keep in sync.
 void getSettings().then((s) => {
