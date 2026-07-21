@@ -44,6 +44,7 @@ textarea { resize: vertical; min-height: 54px; }
 .modebtn.active .sub { color: #6c5ce7; }
 .primary { width: 100%; margin-top: 12px; padding: 10px; font-size: 14px; font-weight: 600; color: #fff; background: #6c5ce7; border: none; border-radius: 8px; cursor: pointer; }
 .primary:disabled { background: #b7b1e8; cursor: default; }
+.primary.stop { background: #c5221f; }
 .status { font-size: 12px; color: #5f6368; margin-top: 10px; min-height: 16px; }
 .status.err { color: #c5221f; }
 .bar { height: 4px; background: #eee; border-radius: 3px; overflow: hidden; margin-top: 6px; display: none; }
@@ -51,9 +52,9 @@ textarea { resize: vertical; min-height: 54px; }
 .bar > i { display: block; height: 100%; width: 0%; background: #6c5ce7; transition: width .2s; }
 .out { margin-top: 12px; display: none; }
 .out.show { display: block; }
-.actions { display: flex; gap: 8px; margin-top: 8px; }
-.actions button { flex: 1; padding: 8px; font-size: 13px; font-weight: 600; border-radius: 8px; cursor: pointer; border: 1px solid #dadce0; background: #f8f9fa; color: #3c4043; }
-.actions .insert { background: #6c5ce7; color: #fff; border: none; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.actions button { flex: 1 1 45%; padding: 8px; font-size: 13px; font-weight: 600; border-radius: 8px; cursor: pointer; border: 1px solid #dadce0; background: #f8f9fa; color: #3c4043; }
+.actions .insert { flex-basis: 100%; background: #6c5ce7; color: #fff; border: none; }
 .note { font-size: 11px; color: #80868b; margin-top: 10px; line-height: 1.4; }
 `
 
@@ -65,6 +66,8 @@ export interface GenerateArgs {
 
 export interface PanelCallbacks {
   onGenerate: (args: GenerateArgs) => void
+  onStop: () => void
+  onRegenerate: () => void
   onInsert: (text: string) => void
   onCopy: (text: string) => void
   onOpenSettings: () => void
@@ -83,6 +86,7 @@ export class Panel {
   private genBtn!: HTMLButtonElement
   private modeBtns: Record<Mode, HTMLButtonElement> = {} as any
   private mode: Mode = 'auto'
+  private generating = false
 
   constructor(private cb: PanelCallbacks) {
     const host = document.createElement('div')
@@ -142,6 +146,7 @@ export class Panel {
           <textarea data-el="outtext" style="min-height:150px"></textarea>
           <div class="actions">
             <button data-act="discard">Discard</button>
+            <button data-act="regen">↻ Regenerate</button>
             <button data-act="copy">Copy</button>
             <button class="insert" data-act="insert">Insert into reply</button>
           </div>
@@ -177,13 +182,19 @@ export class Panel {
       this.resetOutput()
       this.setStatus('')
     }
+    ;(panel.querySelector('[data-act="regen"]') as HTMLButtonElement).onclick = () => this.cb.onRegenerate()
 
-    this.genBtn.onclick = () =>
-      this.cb.onGenerate({
-        instruction: this.instruction.value,
-        tone: this.toneSel.value as Tone,
-        mode: this.mode,
-      })
+    this.genBtn.onclick = () => {
+      if (this.generating) {
+        this.cb.onStop()
+      } else {
+        this.cb.onGenerate({
+          instruction: this.instruction.value,
+          tone: this.toneSel.value as Tone,
+          mode: this.mode,
+        })
+      }
+    }
   }
 
   private setModeWithNote(mode: Mode) {
@@ -214,8 +225,12 @@ export class Panel {
   }
 
   setGenerating(on: boolean) {
-    this.genBtn.disabled = on
-    this.genBtn.textContent = on ? 'Generating…' : 'Generate reply'
+    this.generating = on
+    // The button becomes a Stop control while generating (never disabled, so the
+    // user can always cancel).
+    this.genBtn.disabled = false
+    this.genBtn.textContent = on ? '■ Stop' : 'Generate reply'
+    this.genBtn.classList.toggle('stop', on)
     this.bar.classList.toggle('show', on)
     if (!on) this.setProgress(null)
   }

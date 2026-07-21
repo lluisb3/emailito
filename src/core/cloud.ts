@@ -22,7 +22,7 @@ export interface CloudResult {
  * key directly (no server of ours in the path).
  */
 export async function generateCloud(
-  opts: { apiKey: string; model: string; system: string; user: string },
+  opts: { apiKey: string; model: string; system: string; user: string; signal?: AbortSignal },
   onDelta?: (text: string) => void,
 ): Promise<CloudResult> {
   if (!opts.apiKey) {
@@ -45,6 +45,7 @@ export async function generateCloud(
       system: opts.system,
       messages: [{ role: 'user', content: opts.user }],
     }),
+    signal: opts.signal,
   })
 
   // Errors (bad key, bad model, rate limit) come back as a normal JSON body,

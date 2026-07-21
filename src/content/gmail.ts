@@ -9,8 +9,21 @@ import type { Mode, ResolvedMode, Tone } from '../core/types'
 import { hasUsableWebGPU } from './capability'
 import { Panel } from './panel'
 
+let currentPort: chrome.runtime.Port | null = null
+let lastArgs: { instruction: string; tone: Tone; mode: Mode } | null = null
+
 const panel = new Panel({
   onGenerate: (args) => void generate(args.instruction, args.tone, args.mode),
+  onStop: () => {
+    currentPort?.disconnect()
+    currentPort = null
+    panel.setGenerating(false)
+    panel.setStatus('Stopped — partial draft kept.')
+  },
+  onRegenerate: () => {
+    if (lastArgs) void generate(lastArgs.instruction, lastArgs.tone, lastArgs.mode)
+    else panel.setStatus('Nothing to regenerate yet — generate a draft first.', true)
+  },
   onInsert: (text) => {
     if (!text.trim()) return
     if (insertIntoCompose(text)) {
@@ -49,6 +62,7 @@ async function generate(instruction: string, tone: Tone, mode: Mode) {
     return
   }
 
+  lastArgs = { instruction, tone, mode }
   panel.setGenerating(true)
   panel.resetOutput()
 
@@ -69,6 +83,7 @@ async function generate(instruction: string, tone: Tone, mode: Mode) {
   }
 
   const port = chrome.runtime.connect({ name: PORT_NAME })
+  currentPort = port
   const msg: GenerateMessage = {
     type: 'GENERATE',
     mode: resolved,
@@ -86,10 +101,12 @@ async function generate(instruction: string, tone: Tone, mode: Mode) {
       panel.setGenerating(false)
       panel.setStatus('Draft ready — review before sending.')
       panel.showResult(res.text)
+      currentPort = null
       port.disconnect()
     } else if (res.type === 'ERROR') {
       panel.setGenerating(false)
       panel.setStatus(res.message, true)
+      currentPort = null
       port.disconnect()
     }
   })
