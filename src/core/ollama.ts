@@ -14,11 +14,26 @@ export interface OllamaResult {
 }
 
 export async function generateOllama(
-  opts: { baseUrl: string; model: string; system: string; user: string },
+  opts: { baseUrl: string; model: string; system: string; user: string; signal?: AbortSignal },
   onDelta?: (text: string) => void,
   onStatus?: (text: string) => void,
 ): Promise<OllamaResult> {
   const base = opts.baseUrl.replace(/\/+$/, '')
+
+  // Probe whether the model is already resident in memory. If not, the /api/chat
+  // call below has to load it into the GPU first (~10s), so show an honest status
+  // instead of "Writing…" (which looks frozen during the load).
+  try {
+    const ps = await fetch(`${base}/api/ps`, { signal: opts.signal })
+    if (ps.ok) {
+      const data = (await ps.json()) as { models?: Array<{ name?: string; model?: string }> }
+      const loaded = (data.models ?? []).some((m) => m.name === opts.model || m.model === opts.model)
+      onStatus?.(loaded ? 'Writing your reply…' : 'Loading model into your GPU (first run, ~10s)…')
+    }
+  } catch {
+    /* probe is best-effort; ignore */
+  }
+
   let res: Response
   try {
     res = await fetch(`${base}/api/chat`, {
@@ -27,12 +42,15 @@ export async function generateOllama(
       body: JSON.stringify({
         model: opts.model,
         stream: true,
+        // Keep the model resident for 30 min so repeat replies skip the cold load.
+        keep_alive: '30m',
         options: { temperature: 0.6 },
         messages: [
           { role: 'system', content: opts.system },
           { role: 'user', content: opts.user },
         ],
       }),
+      signal: opts.signal,
     })
   } catch {
     throw new Error(

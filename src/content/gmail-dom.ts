@@ -3,6 +3,7 @@
 // hardened abstraction like InboxSDK later. No network, no storage — pure DOM.
 
 import type { ThreadMessage } from '../core/types'
+import type { MailAdapter } from './adapter'
 
 function isVisible(el: Element): boolean {
   const he = el as HTMLElement
@@ -74,4 +75,12 @@ export function insertIntoCompose(text: string): boolean {
   box.innerHTML = `<div>${html}</div><br>${box.innerHTML}`
   box.dispatchEvent(new InputEvent('input', { bubbles: true }))
   return true
+}
+
+export const gmailAdapter: MailAdapter = {
+  name: 'gmail',
+  hasOpenThread,
+  getSubject,
+  getThread,
+  insertIntoCompose,
 }
