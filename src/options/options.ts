@@ -12,6 +12,7 @@ async function load() {
   $<HTMLInputElement>('[data-el="anthropicKey"]').value = s.anthropicKey
   $<HTMLSelectElement>('[data-el="cloudModel"]').value = s.cloudModel
   $<HTMLSelectElement>('[data-el="tone"]').value = s.tone
+  $<HTMLInputElement>('[data-el="userName"]').value = s.userName
   $<HTMLTextAreaElement>('[data-el="signature"]').value = s.signature
 }
 
@@ -25,6 +26,7 @@ async function save() {
     anthropicKey: $<HTMLInputElement>('[data-el="anthropicKey"]').value.trim(),
     cloudModel: $<HTMLSelectElement>('[data-el="cloudModel"]').value,
     tone: $<HTMLSelectElement>('[data-el="tone"]').value as Tone,
+    userName: $<HTMLInputElement>('[data-el="userName"]').value.trim(),
     signature: $<HTMLTextAreaElement>('[data-el="signature"]').value,
   }
   await saveSettings(patch)

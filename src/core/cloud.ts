@@ -8,18 +8,23 @@
 // This is a contractual guarantee, not a cryptographic one — which is exactly
 // why `local` mode is the default.
 
+import { readLines } from './stream'
+
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages'
 
 export interface CloudResult {
   text: string
 }
 
-export async function generateCloud(opts: {
-  apiKey: string
-  model: string
-  system: string
-  user: string
-}): Promise<CloudResult> {
+/**
+ * Streams a reply from Anthropic's Messages API. `onDelta` fires with each text
+ * fragment as it arrives; the full text is also returned. Uses the user's own
+ * key directly (no server of ours in the path).
+ */
+export async function generateCloud(
+  opts: { apiKey: string; model: string; system: string; user: string },
+  onDelta?: (text: string) => void,
+): Promise<CloudResult> {
   if (!opts.apiKey) {
     throw new Error('No Anthropic API key set. Add one in emailito settings, or switch to on-device mode.')
   }
@@ -36,11 +41,14 @@ export async function generateCloud(opts: {
     body: JSON.stringify({
       model: opts.model,
       max_tokens: 1024,
+      stream: true,
       system: opts.system,
       messages: [{ role: 'user', content: opts.user }],
     }),
   })
 
+  // Errors (bad key, bad model, rate limit) come back as a normal JSON body,
+  // not an SSE stream.
   if (!res.ok) {
     const body = await res.text().catch(() => '')
     let detail = body
@@ -52,15 +60,30 @@ export async function generateCloud(opts: {
     throw new Error(`Anthropic API error (${res.status}): ${detail || res.statusText}`)
   }
 
-  const data = (await res.json()) as {
-    content?: Array<{ type: string; text?: string }>
+  let text = ''
+  for await (const line of readLines(res)) {
+    if (!line.startsWith('data:')) continue
+    const payload = line.slice(5).trim()
+    if (!payload || payload === '[DONE]') continue
+    let evt: { type?: string; delta?: { type?: string; text?: string }; error?: { message?: string } }
+    try {
+      evt = JSON.parse(payload)
+    } catch {
+      continue
+    }
+    if (evt.type === 'error') {
+      throw new Error(`Anthropic stream error: ${evt.error?.message ?? 'unknown'}`)
+    }
+    if (evt.type === 'content_block_delta' && evt.delta?.type === 'text_delta') {
+      const piece = evt.delta.text ?? ''
+      if (piece) {
+        text += piece
+        onDelta?.(piece)
+      }
+    }
   }
-  const text = (data.content ?? [])
-    .filter((b) => b.type === 'text')
-    .map((b) => b.text ?? '')
-    .join('')
-    .trim()
 
+  text = text.trim()
   if (!text) throw new Error('Anthropic returned an empty reply.')
   return { text }
 }

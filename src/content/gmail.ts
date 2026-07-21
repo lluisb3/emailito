@@ -50,6 +50,7 @@ async function generate(instruction: string, tone: Tone, mode: Mode) {
   }
 
   panel.setGenerating(true)
+  panel.resetOutput()
 
   // Resolve `auto` here, where we can probe the GPU: on-device if the device can
   // run it, otherwise Cloud (the user chose this fallback, with disclosure).
@@ -78,6 +79,9 @@ async function generate(instruction: string, tone: Tone, mode: Mode) {
     if (res.type === 'STATUS') {
       panel.setStatus(res.text)
       if (typeof res.progress === 'number') panel.setProgress(res.progress)
+    } else if (res.type === 'CHUNK') {
+      panel.setStatus('Writing your reply…')
+      panel.appendChunk(res.text)
     } else if (res.type === 'DONE') {
       panel.setGenerating(false)
       panel.setStatus('Draft ready — review before sending.')

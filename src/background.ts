@@ -9,7 +9,7 @@
 
 import { PORT_NAME, type GenerateMessage, type OffscreenMessage, type PortResponse } from './core/messages'
 import { getSettings } from './core/settings'
-import { buildSystemPrompt, buildUserPrompt } from './core/prompt'
+import { buildSystemPrompt, buildUserPrompt, sanitizeDraft } from './core/prompt'
 import { generateCloud } from './core/cloud'
 import { generateOllama } from './core/ollama'
 
@@ -58,30 +58,27 @@ chrome.runtime.onConnect.addListener((port) => {
     try {
       const settings = await getSettings()
       const mode = msg.mode ?? settings.mode
-      const system = buildSystemPrompt(settings.signature)
+      const system = buildSystemPrompt({ userName: settings.userName, signature: settings.signature })
       const user = buildUserPrompt(msg.request)
 
       if (mode === 'cloud') {
         post({ type: 'STATUS', text: 'Contacting Claude…' })
-        const { text } = await generateCloud({
-          apiKey: settings.anthropicKey,
-          model: settings.cloudModel,
-          system,
-          user,
-        })
-        post({ type: 'DONE', text })
+        const { text } = await generateCloud(
+          { apiKey: settings.anthropicKey, model: settings.cloudModel, system, user },
+          (d) => post({ type: 'CHUNK', text: d }),
+        )
+        post({ type: 'DONE', text: sanitizeDraft(text, settings.userName) })
         return
       }
 
       if (mode === 'ollama') {
         post({ type: 'STATUS', text: `Writing on-device via Ollama (${settings.ollamaModel})…` })
-        const { text } = await generateOllama({
-          baseUrl: settings.ollamaUrl,
-          model: settings.ollamaModel,
-          system,
-          user,
-        })
-        post({ type: 'DONE', text })
+        const { text } = await generateOllama(
+          { baseUrl: settings.ollamaUrl, model: settings.ollamaModel, system, user },
+          (d) => post({ type: 'CHUNK', text: d }),
+          (s) => post({ type: 'STATUS', text: s }),
+        )
+        post({ type: 'DONE', text: sanitizeDraft(text, settings.userName) })
         return
       }
 
@@ -94,8 +91,9 @@ chrome.runtime.onConnect.addListener((port) => {
       const relay = (m: OffscreenMessage) => {
         if (m.requestId !== requestId) return
         if (m.type === 'LOCAL_STATUS') post({ type: 'STATUS', text: m.text, progress: m.progress })
+        else if (m.type === 'LOCAL_CHUNK') post({ type: 'CHUNK', text: m.text })
         else if (m.type === 'LOCAL_DONE') {
-          post({ type: 'DONE', text: m.text })
+          post({ type: 'DONE', text: sanitizeDraft(m.text, settings.userName) })
           chrome.runtime.onMessage.removeListener(relay)
         } else if (m.type === 'LOCAL_ERROR') {
           post({ type: 'ERROR', message: m.message })

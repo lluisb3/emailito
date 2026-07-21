@@ -7,16 +7,17 @@
 // Requires the extension to hold host_permissions for the Ollama URL, and Ollama
 // to allow the extension origin (OLLAMA_ORIGINS) — see the error hints below.
 
+import { readLines } from './stream'
+
 export interface OllamaResult {
   text: string
 }
 
-export async function generateOllama(opts: {
-  baseUrl: string
-  model: string
-  system: string
-  user: string
-}): Promise<OllamaResult> {
+export async function generateOllama(
+  opts: { baseUrl: string; model: string; system: string; user: string },
+  onDelta?: (text: string) => void,
+  onStatus?: (text: string) => void,
+): Promise<OllamaResult> {
   const base = opts.baseUrl.replace(/\/+$/, '')
   let res: Response
   try {
@@ -25,7 +26,7 @@ export async function generateOllama(opts: {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         model: opts.model,
-        stream: false,
+        stream: true,
         options: { temperature: 0.6 },
         messages: [
           { role: 'system', content: opts.system },
@@ -56,17 +57,53 @@ export async function generateOllama(opts: {
     throw new Error(`Ollama error (${res.status}): ${body || res.statusText}`)
   }
 
-  const data = (await res.json()) as { message?: { content?: string } }
-  // Thinking models (e.g. qwen3) emit <think>…</think> reasoning; strip it so it
-  // doesn't leak into the drafted email.
-  const text = stripThinking(data.message?.content ?? '').trim()
+  // Ollama streams NDJSON: one JSON object per line with a partial message.
+  // Thinking models (e.g. qwen3) emit <think>…</think> first; we compute the
+  // "visible" text (reasoning removed) after each chunk and emit only the new
+  // suffix, so the reasoning never appears — even mid-stream while the block is
+  // still open.
+  let raw = ''
+  let emitted = ''
+  let announcedThinking = false
+  for await (const line of readLines(res)) {
+    let obj: { message?: { content?: string; thinking?: string }; done?: boolean; error?: string }
+    try {
+      obj = JSON.parse(line)
+    } catch {
+      continue
+    }
+    if (obj.error) throw new Error(`Ollama error: ${obj.error}`)
+    const piece = obj.message?.content
+    if (!piece) {
+      // Reasoning models stream their thinking in a separate field before any
+      // answer. Surface that so the panel doesn't look frozen during the wait.
+      if (obj.message?.thinking && !announcedThinking) {
+        announcedThinking = true
+        onStatus?.('Model is thinking… (the reply will stream in shortly)')
+      }
+      continue
+    }
+    raw += piece
+    const visible = visibleFromRaw(raw)
+    if (visible.length > emitted.length) {
+      onDelta?.(visible.slice(emitted.length))
+      emitted = visible
+    }
+  }
+
+  const text = visibleFromRaw(raw).trim()
   if (!text) throw new Error('Ollama returned an empty reply.')
   return { text }
 }
 
-function stripThinking(s: string): string {
-  return s
-    .replace(/<think>[\s\S]*?<\/think>/gi, '')
-    .replace(/<\/?think>/gi, '')
-    .trim()
+/**
+ * Given the raw text so far, return the user-visible portion with reasoning
+ * removed: closed <think>…</think> blocks are dropped, and an unclosed trailing
+ * <think> (still being written) is hidden until it closes.
+ */
+function visibleFromRaw(raw: string): string {
+  let s = raw.replace(/<think>[\s\S]*?<\/think>/gi, '')
+  const open = s.toLowerCase().lastIndexOf('<think>')
+  if (open !== -1) s = s.slice(0, open) // unclosed think block at the end — hide it
+  return s.replace(/<\/?think>/gi, '')
 }

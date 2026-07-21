@@ -52,7 +52,9 @@ export interface Settings {
   /** Ollama model tag, e.g. "llama3.2" or "qwen2.5:7b" (must be pulled locally). */
   ollamaModel: string
   tone: Tone
-  /** Optional signature appended to drafts. */
+  /** The user's name — used to sign replies (prevents "[Your Name]" placeholders). */
+  userName: string
+  /** Optional full signature block appended to drafts (overrides plain name sign-off). */
   signature: string
   /** User has acknowledged what cloud mode means for privacy. */
   cloudDisclosureAccepted: boolean
@@ -65,8 +67,11 @@ export const DEFAULT_SETTINGS: Settings = {
   // ~1GB, runs on modest GPUs; good enough for short replies. Configurable.
   localModel: 'Llama-3.2-1B-Instruct-q4f16_1-MLC',
   ollamaUrl: 'http://localhost:11434',
-  ollamaModel: 'qwen3:4b',
+  // A non-reasoning instruct model: answers directly and fast. Reasoning models
+  // like qwen3 either think for a long time or leak reasoning into the draft.
+  ollamaModel: 'llama3.2:3b',
   tone: 'professional',
+  userName: '',
   signature: '',
   cloudDisclosureAccepted: false,
 }
