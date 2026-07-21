@@ -87,10 +87,17 @@ function insertIntoCompose(text: string): boolean {
   return true
 }
 
+/** The contact being replied to — the sender of the most recent message. */
+function getContact(): string | undefined {
+  const thread = getThread()
+  return thread.length ? thread[thread.length - 1].from : undefined
+}
+
 export const outlookAdapter: MailAdapter = {
   name: 'outlook',
   hasOpenThread,
   getSubject,
   getThread,
+  getContact,
   insertIntoCompose,
 }

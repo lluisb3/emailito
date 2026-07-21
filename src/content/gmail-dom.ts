@@ -28,8 +28,9 @@ export function getThread(): ThreadMessage[] {
     const text = (body as HTMLElement).innerText?.trim()
     if (!text) continue
 
-    // Walk up to the message container to find the sender.
-    const container = body.closest('.gs, .adn, .ii')?.parentElement ?? body.parentElement
+    // The sender (.gD) lives in the message container (.gs), a few levels up
+    // from the body (.a3s). Use .gs directly — .ii is closer but doesn't hold it.
+    const container = body.closest('.gs') ?? body.closest('.adn') ?? body.parentElement
     const senderEl = container?.querySelector('.gD') as HTMLElement | null
     const from =
       senderEl?.getAttribute('email') || senderEl?.getAttribute('name') || senderEl?.textContent?.trim() || undefined
@@ -77,10 +78,17 @@ export function insertIntoCompose(text: string): boolean {
   return true
 }
 
+/** The contact being replied to — the sender of the most recent message. */
+function getContact(): string | undefined {
+  const thread = getThread()
+  return thread.length ? thread[thread.length - 1].from : undefined
+}
+
 export const gmailAdapter: MailAdapter = {
   name: 'gmail',
   hasOpenThread,
   getSubject,
   getThread,
+  getContact,
   insertIntoCompose,
 }
