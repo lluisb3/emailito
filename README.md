@@ -1,0 +1,79 @@
+# ✍️ emailito
+
+Privacy-first AI email reply assistant that lives inside Gmail.
+**On-device by default — your email never leaves your machine.**
+
+## The privacy model (read this)
+
+emailito is **not** end-to-end encrypted, and it never claims to be. An AI has
+to *read* your email to draft a reply, so the honest promise is different:
+
+- **On-device mode (default):** a small language model runs **inside your browser**
+  (WebGPU / [WebLLM](https://github.com/mlc-ai/web-llm)) in an isolated offscreen
+  document. Your email content **never touches the network** — not our servers,
+  not Anthropic's, nowhere. This is the *"even we can't see it"* tier.
+- **Cloud mode (explicit opt-in):** your browser calls the Anthropic API
+  **directly, with your own API key**. There is **no backend of ours** in the
+  path, so there is nothing for us to log, store, or leak. Anthropic does not
+  train on API inputs by default, but your email **is** processed in plaintext
+  on their servers to draft the reply — a *contractual* guarantee, not a
+  cryptographic one. That's why on-device is the default.
+
+No Gmail OAuth scopes, no Gmail API, no server. The content script only reads the
+email already rendered on the page (least privilege — and it sidesteps Google's
+CASA security audit entirely).
+
+## Develop / build
+
+```bash
+npm install
+npm run build      # typechecks, then builds to ./dist
+npm run dev        # Vite dev server with HMR
+```
+
+## Load in Chrome/Edge
+
+1. `npm run build`
+2. Open `chrome://extensions`, enable **Developer mode** (top right).
+3. Click **Load unpacked** and select the `dist/` folder.
+4. The settings page opens on install — set your default mode (and, for cloud
+   mode, paste your Anthropic key).
+5. Open Gmail, open an email, click the floating **✍️** button, describe the
+   reply you want, and **Generate**. Review, then **Insert into reply**.
+
+> On-device mode downloads the model on first use (hundreds of MB–GB, cached
+> afterward) and needs a WebGPU-capable browser (recent Chrome/Edge).
+
+## Architecture
+
+```
+content script (Gmail DOM only)  ⇄  background service worker (router)
+        │                                     ├─ cloud: fetch Anthropic (your key)
+        │                                     └─ local: offscreen document (WebLLM/WebGPU)
+        └─ Shadow-DOM panel UI
+```
+
+| File | Role |
+|------|------|
+| `src/content/gmail.ts` | content-script entry, wires UI ⇄ background |
+| `src/content/gmail-dom.ts` | **only** place that touches Gmail's DOM (brittle layer) |
+| `src/content/panel.ts` | Shadow-DOM panel + launcher UI |
+| `src/background.ts` | router; manages offscreen lifecycle; holds no content |
+| `src/offscreen/offscreen.ts` | on-device WebLLM engine |
+| `src/core/cloud.ts` | Anthropic call (BYO key), used by background |
+| `src/core/prompt.ts` | shared prompt building (tone/instruction/signature) |
+| `src/options/` | settings + privacy explainer |
+
+## Roadmap
+
+- [ ] **Outlook** via an Office.js add-in (reuses `core/`).
+- [ ] Harden Gmail DOM reading with [InboxSDK](https://www.inboxsdk.com/).
+- [ ] Token streaming into the panel for faster perceived responses.
+- [ ] "Max Trust" cloud tier: open-weight model in a confidential-computing
+      (TEE) enclave with remote attestation, à la Apple Private Cloud Compute.
+- [ ] Whole-thread summarization; per-contact tone memory (stored locally).
+
+## Status
+
+MVP scaffold: Gmail, on-device default + BYO-key cloud opt-in. Builds and
+typechecks. Not yet published to any store.

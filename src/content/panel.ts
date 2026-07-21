@@ -1,0 +1,235 @@
+// The emailito panel: a floating launcher button + a draft panel, all mounted
+// inside a Shadow DOM so Gmail's styles and ours never collide. Pure UI — it
+// calls back into the caller for "generate" and "insert".
+
+import type { Mode, Tone } from '../core/types'
+
+const TONES: Tone[] = ['professional', 'friendly', 'concise', 'warm', 'formal', 'direct']
+
+const STYLE = `
+:host { all: initial; }
+* { box-sizing: border-box; font-family: 'Google Sans', Roboto, Arial, sans-serif; }
+.launcher {
+  position: fixed; right: 24px; bottom: 24px; z-index: 2147483000;
+  width: 52px; height: 52px; border-radius: 50%; border: none; cursor: pointer;
+  background: #6c5ce7; color: #fff; font-size: 22px; box-shadow: 0 4px 14px rgba(0,0,0,.25);
+  transition: transform .12s ease;
+}
+.launcher:hover { transform: scale(1.06); }
+.panel {
+  position: fixed; right: 24px; bottom: 88px; z-index: 2147483000;
+  width: 380px; max-width: calc(100vw - 32px); max-height: calc(100vh - 140px);
+  display: none; flex-direction: column; overflow: hidden;
+  background: #fff; color: #202124; border-radius: 14px;
+  box-shadow: 0 10px 40px rgba(0,0,0,.28); border: 1px solid #e0e0e0;
+}
+.panel.open { display: flex; }
+.head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: #6c5ce7; color: #fff; }
+.head .title { font-weight: 600; font-size: 15px; flex: 1; }
+.head button { background: transparent; border: none; color: #fff; cursor: pointer; font-size: 16px; opacity: .9; }
+.head button:hover { opacity: 1; }
+.body { padding: 14px; overflow-y: auto; }
+label { display: block; font-size: 12px; font-weight: 600; color: #5f6368; margin: 10px 0 4px; }
+textarea, select, input {
+  width: 100%; padding: 8px 10px; font-size: 13px; border: 1px solid #dadce0; border-radius: 8px; background: #fff; color: #202124;
+}
+textarea { resize: vertical; min-height: 54px; }
+.row { display: flex; gap: 8px; }
+.row > * { flex: 1; }
+.modewrap { display: flex; gap: 5px; margin-top: 4px; }
+.modebtn { flex: 1; padding: 6px 3px; font-size: 11.5px; font-weight: 600; border: 1px solid #dadce0; border-radius: 8px; background: #f8f9fa; cursor: pointer; color: #3c4043; text-align: center; }
+.modebtn.active { background: #eae6ff; border-color: #6c5ce7; color: #4b3bcb; }
+.modebtn .sub { display: block; font-weight: 400; font-size: 9px; color: #80868b; margin-top: 2px; line-height: 1.1; }
+.modebtn.active .sub { color: #6c5ce7; }
+.modebtn.active .sub { color: #6c5ce7; }
+.primary { width: 100%; margin-top: 12px; padding: 10px; font-size: 14px; font-weight: 600; color: #fff; background: #6c5ce7; border: none; border-radius: 8px; cursor: pointer; }
+.primary:disabled { background: #b7b1e8; cursor: default; }
+.status { font-size: 12px; color: #5f6368; margin-top: 10px; min-height: 16px; }
+.status.err { color: #c5221f; }
+.bar { height: 4px; background: #eee; border-radius: 3px; overflow: hidden; margin-top: 6px; display: none; }
+.bar.show { display: block; }
+.bar > i { display: block; height: 100%; width: 0%; background: #6c5ce7; transition: width .2s; }
+.out { margin-top: 12px; display: none; }
+.out.show { display: block; }
+.actions { display: flex; gap: 8px; margin-top: 8px; }
+.actions button { flex: 1; padding: 8px; font-size: 13px; font-weight: 600; border-radius: 8px; cursor: pointer; border: 1px solid #dadce0; background: #f8f9fa; color: #3c4043; }
+.actions .insert { background: #6c5ce7; color: #fff; border: none; }
+.note { font-size: 11px; color: #80868b; margin-top: 10px; line-height: 1.4; }
+`
+
+export interface GenerateArgs {
+  instruction: string
+  tone: Tone
+  mode: Mode
+}
+
+export interface PanelCallbacks {
+  onGenerate: (args: GenerateArgs) => void
+  onInsert: (text: string) => void
+  onCopy: (text: string) => void
+  onOpenSettings: () => void
+}
+
+export class Panel {
+  private root: ShadowRoot
+  private panelEl!: HTMLElement
+  private instruction!: HTMLTextAreaElement
+  private toneSel!: HTMLSelectElement
+  private statusEl!: HTMLElement
+  private bar!: HTMLElement
+  private barFill!: HTMLElement
+  private outWrap!: HTMLElement
+  private outText!: HTMLTextAreaElement
+  private genBtn!: HTMLButtonElement
+  private modeBtns: Record<Mode, HTMLButtonElement> = {} as any
+  private mode: Mode = 'auto'
+
+  constructor(private cb: PanelCallbacks) {
+    const host = document.createElement('div')
+    host.id = 'emailito-root'
+    document.documentElement.appendChild(host)
+    this.root = host.attachShadow({ mode: 'open' })
+    this.render()
+  }
+
+  setMode(mode: Mode) {
+    this.mode = mode
+    for (const m of ['auto', 'local', 'ollama', 'cloud'] as Mode[]) {
+      this.modeBtns[m].classList.toggle('active', m === mode)
+    }
+  }
+
+  setTone(tone: Tone) {
+    this.toneSel.value = tone
+  }
+
+  private render() {
+    const style = document.createElement('style')
+    style.textContent = STYLE
+    this.root.appendChild(style)
+
+    const launcher = document.createElement('button')
+    launcher.className = 'launcher'
+    launcher.title = 'Draft a reply with emailito'
+    launcher.textContent = '✍️'
+    launcher.onclick = () => this.toggle()
+    this.root.appendChild(launcher)
+
+    const panel = document.createElement('div')
+    panel.className = 'panel'
+    panel.innerHTML = `
+      <div class="head">
+        <span class="title">emailito</span>
+        <button data-act="settings" title="Settings">⚙️</button>
+        <button data-act="close" title="Close">✕</button>
+      </div>
+      <div class="body">
+        <div class="modewrap">
+          <button class="modebtn" data-mode="auto">Auto<span class="sub">recommended</span></button>
+          <button class="modebtn" data-mode="local">Browser<span class="sub">WebGPU</span></button>
+          <button class="modebtn" data-mode="ollama">Ollama<span class="sub">local app</span></button>
+          <button class="modebtn" data-mode="cloud">Cloud<span class="sub">your key</span></button>
+        </div>
+        <label>What should the reply say?</label>
+        <textarea data-el="instruction" placeholder="e.g. politely decline, propose next Tuesday"></textarea>
+        <label>Tone</label>
+        <select data-el="tone">${TONES.map((t) => `<option value="${t}">${t}</option>`).join('')}</select>
+        <button class="primary" data-el="gen">Generate reply</button>
+        <div class="status" data-el="status"></div>
+        <div class="bar" data-el="bar"><i data-el="barfill"></i></div>
+        <div class="out" data-el="out">
+          <label>Draft (edit freely)</label>
+          <textarea data-el="outtext" style="min-height:150px"></textarea>
+          <div class="actions">
+            <button data-act="copy">Copy</button>
+            <button class="insert" data-act="insert">Insert into reply</button>
+          </div>
+        </div>
+        <div class="note" data-el="note"></div>
+      </div>`
+    this.root.appendChild(panel)
+    this.panelEl = panel
+
+    const $ = <T extends Element>(sel: string) => panel.querySelector(sel) as T
+    this.instruction = $('[data-el="instruction"]')
+    this.toneSel = $('[data-el="tone"]')
+    this.statusEl = $('[data-el="status"]')
+    this.bar = $('[data-el="bar"]')
+    this.barFill = $('[data-el="barfill"]')
+    this.outWrap = $('[data-el="out"]')
+    this.outText = $('[data-el="outtext"]')
+    this.genBtn = $('[data-el="gen"]')
+    this.modeBtns.auto = $('[data-mode="auto"]')
+    this.modeBtns.local = $('[data-mode="local"]')
+    this.modeBtns.ollama = $('[data-mode="ollama"]')
+    this.modeBtns.cloud = $('[data-mode="cloud"]')
+
+    this.modeBtns.auto.onclick = () => this.setModeWithNote('auto')
+    this.modeBtns.local.onclick = () => this.setModeWithNote('local')
+    this.modeBtns.ollama.onclick = () => this.setModeWithNote('ollama')
+    this.modeBtns.cloud.onclick = () => this.setModeWithNote('cloud')
+    ;(panel.querySelector('[data-act="close"]') as HTMLButtonElement).onclick = () => this.close()
+    ;(panel.querySelector('[data-act="settings"]') as HTMLButtonElement).onclick = () => this.cb.onOpenSettings()
+    ;(panel.querySelector('[data-act="copy"]') as HTMLButtonElement).onclick = () => this.cb.onCopy(this.outText.value)
+    ;(panel.querySelector('[data-act="insert"]') as HTMLButtonElement).onclick = () => this.cb.onInsert(this.outText.value)
+
+    this.genBtn.onclick = () =>
+      this.cb.onGenerate({
+        instruction: this.instruction.value,
+        tone: this.toneSel.value as Tone,
+        mode: this.mode,
+      })
+  }
+
+  private setModeWithNote(mode: Mode) {
+    this.setMode(mode)
+    const note = this.panelEl.querySelector('[data-el="note"]') as HTMLElement
+    const notes: Record<Mode, string> = {
+      auto:
+        'Auto (recommended): emailito uses an on-device model if your device can run one — your email never leaves the machine. If it can\'t, it uses Cloud (Claude) and tells you before sending.',
+      local:
+        'Browser mode: the reply is written by a model running inside your browser (WebGPU). Your email never leaves this machine.',
+      ollama:
+        'Ollama mode: the reply is written by a model running in your local Ollama app (localhost). Your email never leaves this machine, and it uses your GPU.',
+      cloud:
+        'Cloud mode: your email is sent to Anthropic (with your own API key) to draft the reply. Not used for training by default, but processed in plaintext on their servers. The on-device modes keep everything on this machine.',
+    }
+    note.textContent = notes[mode]
+  }
+
+  toggle() {
+    this.panelEl.classList.contains('open') ? this.close() : this.open()
+  }
+  open() {
+    this.panelEl.classList.add('open')
+    this.setModeWithNote(this.mode)
+  }
+  close() {
+    this.panelEl.classList.remove('open')
+  }
+
+  setGenerating(on: boolean) {
+    this.genBtn.disabled = on
+    this.genBtn.textContent = on ? 'Generating…' : 'Generate reply'
+    this.bar.classList.toggle('show', on)
+    if (!on) this.setProgress(null)
+  }
+
+  setStatus(text: string, isError = false) {
+    this.statusEl.textContent = text
+    this.statusEl.classList.toggle('err', isError)
+  }
+
+  setProgress(fraction: number | null) {
+    if (fraction === null) {
+      this.barFill.style.width = '0%'
+      return
+    }
+    this.barFill.style.width = `${Math.round(fraction * 100)}%`
+  }
+
+  showResult(text: string) {
+    this.outWrap.classList.add('show')
+    this.outText.value = text
+  }
+}

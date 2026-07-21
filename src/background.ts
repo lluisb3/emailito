@@ -1,0 +1,128 @@
+// Background service worker: the router.
+//
+//   content(Port) --GENERATE--> background --+--> cloud: fetch Anthropic (BYO key)
+//                                            +--> local: offscreen doc (WebLLM)
+//
+// It NEVER persists email content. Content lives in a local variable for the
+// duration of one request and is dropped when the Port closes. No logging of
+// bodies, no storage, no analytics.
+
+import { PORT_NAME, type GenerateMessage, type OffscreenMessage, type PortResponse } from './core/messages'
+import { getSettings } from './core/settings'
+import { buildSystemPrompt, buildUserPrompt } from './core/prompt'
+import { generateCloud } from './core/cloud'
+import { generateOllama } from './core/ollama'
+
+const OFFSCREEN_PATH = 'src/offscreen/offscreen.html'
+
+let creatingOffscreen: Promise<void> | null = null
+
+async function ensureOffscreen(): Promise<void> {
+  const contexts = await chrome.runtime.getContexts({
+    contextTypes: [chrome.runtime.ContextType.OFFSCREEN_DOCUMENT],
+  })
+  if (contexts && contexts.length > 0) return
+
+  if (creatingOffscreen) {
+    await creatingOffscreen
+    return
+  }
+  creatingOffscreen = chrome.offscreen.createDocument({
+    url: OFFSCREEN_PATH,
+    reasons: [chrome.offscreen.Reason.WORKERS],
+    justification: 'Run the on-device language model (WebGPU/WebLLM) in an isolated document.',
+  })
+  try {
+    await creatingOffscreen
+  } finally {
+    creatingOffscreen = null
+  }
+}
+
+let requestSeq = 0
+
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== PORT_NAME) return
+
+  port.onMessage.addListener(async (msg: GenerateMessage) => {
+    if (msg.type !== 'GENERATE') return
+
+    const post = (r: PortResponse) => {
+      try {
+        port.postMessage(r)
+      } catch {
+        /* port already closed */
+      }
+    }
+
+    try {
+      const settings = await getSettings()
+      const mode = msg.mode ?? settings.mode
+      const system = buildSystemPrompt(settings.signature)
+      const user = buildUserPrompt(msg.request)
+
+      if (mode === 'cloud') {
+        post({ type: 'STATUS', text: 'Contacting Claude…' })
+        const { text } = await generateCloud({
+          apiKey: settings.anthropicKey,
+          model: settings.cloudModel,
+          system,
+          user,
+        })
+        post({ type: 'DONE', text })
+        return
+      }
+
+      if (mode === 'ollama') {
+        post({ type: 'STATUS', text: `Writing on-device via Ollama (${settings.ollamaModel})…` })
+        const { text } = await generateOllama({
+          baseUrl: settings.ollamaUrl,
+          model: settings.ollamaModel,
+          system,
+          user,
+        })
+        post({ type: 'DONE', text })
+        return
+      }
+
+      // Local (on-device) path via the offscreen document.
+      post({ type: 'STATUS', text: 'Starting on-device model…' })
+      await ensureOffscreen()
+
+      const requestId = `req-${++requestSeq}`
+
+      const relay = (m: OffscreenMessage) => {
+        if (m.requestId !== requestId) return
+        if (m.type === 'LOCAL_STATUS') post({ type: 'STATUS', text: m.text, progress: m.progress })
+        else if (m.type === 'LOCAL_DONE') {
+          post({ type: 'DONE', text: m.text })
+          chrome.runtime.onMessage.removeListener(relay)
+        } else if (m.type === 'LOCAL_ERROR') {
+          post({ type: 'ERROR', message: m.message })
+          chrome.runtime.onMessage.removeListener(relay)
+        }
+      }
+      chrome.runtime.onMessage.addListener(relay)
+
+      chrome.runtime.sendMessage({
+        type: 'LOCAL_GENERATE',
+        requestId,
+        model: settings.localModel,
+        system,
+        user,
+      })
+    } catch (err) {
+      post({ type: 'ERROR', message: err instanceof Error ? err.message : String(err) })
+    }
+  })
+})
+
+// Open the options page on install so the user sees the privacy model up front.
+chrome.runtime.onInstalled.addListener((details) => {
+  if (details.reason === 'install') chrome.runtime.openOptionsPage()
+})
+
+// Content scripts can't open the options page directly; relay the request.
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg?.type === 'OPEN_OPTIONS') chrome.runtime.openOptionsPage()
+})

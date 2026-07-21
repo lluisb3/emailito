@@ -1,0 +1,72 @@
+// Shared domain types for emailito.
+
+/**
+ * Which engine drafts the reply.
+ * - `auto`   = pick the best private option for this device: on-device (WebLLM)
+ *              if the device has a usable GPU, else Cloud with clear disclosure.
+ * - `local`  = in-browser model via WebGPU/WebLLM (fully on-device)
+ * - `ollama` = local Ollama app over http://localhost (on-device, GPU-native)
+ * - `cloud`  = Anthropic API, user's own key
+ *
+ * `auto` is resolved to a concrete engine in the content script (which can probe
+ * WebGPU) before the request reaches the background; the background never sees it.
+ */
+export type Mode = 'auto' | 'local' | 'ollama' | 'cloud'
+
+/** The concrete engines the background router knows how to run. */
+export type ResolvedMode = Exclude<Mode, 'auto'>
+
+export type Tone =
+  | 'professional'
+  | 'friendly'
+  | 'concise'
+  | 'warm'
+  | 'formal'
+  | 'direct'
+
+/** A single message extracted from the open Gmail thread. */
+export interface ThreadMessage {
+  from?: string
+  text: string
+}
+
+/** Everything needed to draft a reply — assembled entirely in the content script. */
+export interface DraftRequest {
+  subject: string
+  thread: ThreadMessage[]
+  /** Free-text steer from the user, e.g. "politely decline, suggest next week". */
+  instruction: string
+  tone: Tone
+}
+
+export interface Settings {
+  mode: Mode
+  /** Anthropic API key — used ONLY in cloud mode, stored locally, never sent to us. */
+  anthropicKey: string
+  /** Cloud model id (Anthropic). */
+  cloudModel: string
+  /** On-device model id (WebLLM). */
+  localModel: string
+  /** Ollama server base URL (local). */
+  ollamaUrl: string
+  /** Ollama model tag, e.g. "llama3.2" or "qwen2.5:7b" (must be pulled locally). */
+  ollamaModel: string
+  tone: Tone
+  /** Optional signature appended to drafts. */
+  signature: string
+  /** User has acknowledged what cloud mode means for privacy. */
+  cloudDisclosureAccepted: boolean
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  mode: 'auto',
+  anthropicKey: '',
+  cloudModel: 'claude-sonnet-5',
+  // ~1GB, runs on modest GPUs; good enough for short replies. Configurable.
+  localModel: 'Llama-3.2-1B-Instruct-q4f16_1-MLC',
+  ollamaUrl: 'http://localhost:11434',
+  ollamaModel: 'qwen3:4b',
+  tone: 'professional',
+  signature: '',
+  cloudDisclosureAccepted: false,
+}

@@ -1,0 +1,95 @@
+// Content script entry: runs on mail.google.com. Wires the panel UI to the
+// Gmail DOM layer and to the background service worker. Holds no email content
+// beyond the moment a request is in flight.
+
+import { PORT_NAME, type GenerateMessage, type PortResponse } from '../core/messages'
+import { getSettings, onSettingsChanged } from '../core/settings'
+import { getSubject, getThread, hasOpenThread, insertIntoCompose } from './gmail-dom'
+import type { Mode, ResolvedMode, Tone } from '../core/types'
+import { hasUsableWebGPU } from './capability'
+import { Panel } from './panel'
+
+const panel = new Panel({
+  onGenerate: (args) => void generate(args.instruction, args.tone, args.mode),
+  onInsert: (text) => {
+    if (!text.trim()) return
+    if (insertIntoCompose(text)) {
+      panel.setStatus('Inserted into your reply ✓')
+    } else {
+      void navigator.clipboard.writeText(text)
+      panel.setStatus('No open reply box — copied to clipboard instead. Click Reply, then Insert.')
+    }
+  },
+  onCopy: (text) => {
+    if (!text.trim()) return
+    void navigator.clipboard.writeText(text)
+    panel.setStatus('Copied to clipboard ✓')
+  },
+  onOpenSettings: () => chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS' }),
+})
+
+// Initialise panel mode/tone from saved settings, and keep in sync.
+void getSettings().then((s) => {
+  panel.setMode(s.mode)
+  panel.setTone(s.tone)
+})
+onSettingsChanged((s) => {
+  panel.setMode(s.mode)
+  panel.setTone(s.tone)
+})
+
+async function generate(instruction: string, tone: Tone, mode: Mode) {
+  if (!hasOpenThread()) {
+    panel.setStatus('Open an email first, then I can draft a reply.', true)
+    return
+  }
+  const thread = getThread()
+  if (thread.length === 0) {
+    panel.setStatus('Could not read the email content on this page.', true)
+    return
+  }
+
+  panel.setGenerating(true)
+
+  // Resolve `auto` here, where we can probe the GPU: on-device if the device can
+  // run it, otherwise Cloud (the user chose this fallback, with disclosure).
+  let resolved: ResolvedMode
+  if (mode === 'auto') {
+    const gpu = await hasUsableWebGPU()
+    resolved = gpu ? 'local' : 'cloud'
+    panel.setStatus(
+      gpu
+        ? 'Auto → on-device (your device supports it) · preparing…'
+        : 'Auto → Cloud (no GPU on this device; email is sent to Anthropic, not stored) · preparing…',
+    )
+  } else {
+    resolved = mode
+    panel.setStatus('Preparing…')
+  }
+
+  const port = chrome.runtime.connect({ name: PORT_NAME })
+  const msg: GenerateMessage = {
+    type: 'GENERATE',
+    mode: resolved,
+    request: { subject: getSubject(), thread, instruction, tone },
+  }
+
+  port.onMessage.addListener((res: PortResponse) => {
+    if (res.type === 'STATUS') {
+      panel.setStatus(res.text)
+      if (typeof res.progress === 'number') panel.setProgress(res.progress)
+    } else if (res.type === 'DONE') {
+      panel.setGenerating(false)
+      panel.setStatus('Draft ready — review before sending.')
+      panel.showResult(res.text)
+      port.disconnect()
+    } else if (res.type === 'ERROR') {
+      panel.setGenerating(false)
+      panel.setStatus(res.message, true)
+      port.disconnect()
+    }
+  })
+
+  port.onDisconnect.addListener(() => panel.setGenerating(false))
+  port.postMessage(msg)
+}

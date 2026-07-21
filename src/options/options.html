@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>emailito — settings</title>
+    <link rel="stylesheet" href="./options.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header>
+        <h1>✍️ emailito</h1>
+        <p class="tag">AI email replies that never remember your email.</p>
+      </header>
+
+      <section class="card privacy">
+        <h2>How your privacy works</h2>
+        <p><strong>On-device (default):</strong> the reply is written by a model running <em>on your machine</em> — either inside your browser (WebGPU) or via your local <em>Ollama</em> app. Your email never leaves the machine — nothing to trust, nothing to leak.</p>
+        <p><strong>Cloud (opt-in):</strong> your browser sends the email straight to Anthropic using <em>your own API key</em> — no server of ours is ever in the middle. Anthropic does not train on API inputs by default, but the email is processed in plaintext on their servers. This is a contractual guarantee, not a mathematical one — which is why on-device is the default.</p>
+      </section>
+
+      <section class="card">
+        <h2>Default mode</h2>
+        <div class="modes">
+          <label class="mode"><input type="radio" name="mode" value="auto" /> <span><b>Auto</b><small>Recommended. On-device if possible, else Cloud.</small></span></label>
+          <label class="mode"><input type="radio" name="mode" value="local" /> <span><b>Browser</b><small>WebGPU. No install.</small></span></label>
+          <label class="mode"><input type="radio" name="mode" value="ollama" /> <span><b>Ollama</b><small>GPU-native, local app.</small></span></label>
+          <label class="mode"><input type="radio" name="mode" value="cloud" /> <span><b>Cloud</b><small>Best quality. Your key.</small></span></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Ollama (recommended on-device for Linux + GPU)</h2>
+        <p class="hint">Runs models on your own GPU, fully private (localhost). Install from ollama.com, then <code>ollama pull llama3.2</code>. Launch it so the extension is allowed: <code>OLLAMA_ORIGINS='*' ollama serve</code>.</p>
+        <label class="field">Server URL
+          <input type="text" data-el="ollamaUrl" placeholder="http://localhost:11434" />
+        </label>
+        <label class="field">Model tag
+          <input type="text" data-el="ollamaModel" placeholder="llama3.2" />
+        </label>
+      </section>
+
+      <section class="card">
+        <h2>On-device model</h2>
+        <label class="field">Model
+          <select data-el="localModel">
+            <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama 3.2 1B (smallest, fastest)</option>
+            <option value="Llama-3.2-3B-Instruct-q4f16_1-MLC">Llama 3.2 3B (better quality)</option>
+            <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Qwen 2.5 3B</option>
+            <option value="Phi-3.5-mini-instruct-q4f16_1-MLC">Phi 3.5 mini</option>
+          </select>
+        </label>
+        <p class="hint">First use downloads the model (hundreds of MB–GB) and caches it. Needs a WebGPU-capable browser (Chrome/Edge).</p>
+      </section>
+
+      <section class="card">
+        <h2>Cloud (Anthropic)</h2>
+        <label class="field">Your Anthropic API key
+          <input type="password" data-el="anthropicKey" placeholder="sk-ant-…" autocomplete="off" />
+        </label>
+        <p class="hint">Stored only in this browser's local storage. Get one at console.anthropic.com. Used only when you pick cloud mode.</p>
+        <label class="field">Cloud model
+          <select data-el="cloudModel">
+            <option value="claude-sonnet-5">Claude Sonnet 5 (recommended)</option>
+            <option value="claude-opus-4-8">Claude Opus 4.8 (highest quality)</option>
+            <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5 (cheapest)</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="card">
+        <h2>Drafting preferences</h2>
+        <label class="field">Default tone
+          <select data-el="tone">
+            <option value="professional">professional</option>
+            <option value="friendly">friendly</option>
+            <option value="concise">concise</option>
+            <option value="warm">warm</option>
+            <option value="formal">formal</option>
+            <option value="direct">direct</option>
+          </select>
+        </label>
+        <label class="field">Signature (optional)
+          <textarea data-el="signature" rows="3" placeholder="Best,&#10;Your Name"></textarea>
+        </label>
+      </section>
+
+      <div class="savebar">
+        <button data-el="save">Save settings</button>
+        <span class="saved" data-el="saved"></span>
+      </div>
+    </main>
+    <script type="module" src="./options.ts"></script>
+  </body>
+</html>
