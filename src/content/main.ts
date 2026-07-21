@@ -1,13 +1,18 @@
-// Content script entry: runs on mail.google.com. Wires the panel UI to the
-// Gmail DOM layer and to the background service worker. Holds no email content
-// beyond the moment a request is in flight.
+// Content script entry: runs on Gmail and Outlook web. Wires the panel UI to a
+// site-specific mail adapter and to the background service worker. Holds no
+// email content beyond the moment a request is in flight.
 
 import { PORT_NAME, type GenerateMessage, type PortResponse } from '../core/messages'
 import { getSettings, onSettingsChanged } from '../core/settings'
-import { getSubject, getThread, hasOpenThread, insertIntoCompose } from './gmail-dom'
+import type { MailAdapter } from './adapter'
+import { gmailAdapter } from './gmail-dom'
+import { outlookAdapter } from './outlook-dom'
 import type { Mode, ResolvedMode, Tone } from '../core/types'
 import { hasUsableWebGPU } from './capability'
 import { Panel } from './panel'
+
+// Pick the adapter for whichever mail site we're on.
+const adapter: MailAdapter = location.hostname.includes('google') ? gmailAdapter : outlookAdapter
 
 let currentPort: chrome.runtime.Port | null = null
 let lastArgs: { instruction: string; tone: Tone; mode: Mode } | null = null
@@ -26,7 +31,7 @@ const panel = new Panel({
   },
   onInsert: (text) => {
     if (!text.trim()) return
-    if (insertIntoCompose(text)) {
+    if (adapter.insertIntoCompose(text)) {
       panel.setStatus('Inserted into your reply ✓')
     } else {
       void navigator.clipboard.writeText(text)
@@ -52,11 +57,11 @@ onSettingsChanged((s) => {
 })
 
 async function generate(instruction: string, tone: Tone, mode: Mode) {
-  if (!hasOpenThread()) {
+  if (!adapter.hasOpenThread()) {
     panel.setStatus('Open an email first, then I can draft a reply.', true)
     return
   }
-  const thread = getThread()
+  const thread = adapter.getThread()
   if (thread.length === 0) {
     panel.setStatus('Could not read the email content on this page.', true)
     return
@@ -87,7 +92,7 @@ async function generate(instruction: string, tone: Tone, mode: Mode) {
   const msg: GenerateMessage = {
     type: 'GENERATE',
     mode: resolved,
-    request: { subject: getSubject(), thread, instruction, tone },
+    request: { subject: adapter.getSubject(), thread, instruction, tone },
   }
 
   port.onMessage.addListener((res: PortResponse) => {

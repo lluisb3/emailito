@@ -1,8 +1,8 @@
 import { defineManifest } from '@crxjs/vite-plugin'
 import pkg from './package.json'
 
-// emailito — privacy-first AI email drafting inside Gmail.
-// Least-privilege by design: no Gmail OAuth scopes, no Gmail API. The content
+// emailito — privacy-first AI email drafting inside Gmail and Outlook web.
+// Least-privilege by design: no mail OAuth scopes, no mail API. The content
 // script only reads the email already rendered on the page. Inference happens
 // either fully on-device (offscreen document) or via the user's own Anthropic
 // key (cloud opt-in) — never through a server we control.
@@ -33,8 +33,8 @@ export default defineManifest({
   },
   content_scripts: [
     {
-      matches: ['https://mail.google.com/*'],
-      js: ['src/content/gmail.ts'],
+      matches: ['https://mail.google.com/*', 'https://outlook.office.com/*', 'https://outlook.live.com/*'],
+      js: ['src/content/main.ts'],
       run_at: 'document_idle',
     },
   ],
@@ -42,7 +42,7 @@ export default defineManifest({
   web_accessible_resources: [
     {
       resources: ['src/offscreen/offscreen.html'],
-      matches: ['https://mail.google.com/*'],
+      matches: ['https://mail.google.com/*', 'https://outlook.office.com/*', 'https://outlook.live.com/*'],
     },
   ],
 })
