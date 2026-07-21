@@ -12,7 +12,7 @@ header h1 { margin: 0; font-size: 28px; }
   padding: 18px 20px; margin-bottom: 16px;
 }
 .card h2 { margin: 0 0 12px; font-size: 15px; color: #3c4043; }
-.privacy { border-left: 4px solid #6c5ce7; }
+.privacy { border-left: 4px solid #EF6417; }
 .privacy p { margin: 8px 0; font-size: 13.5px; color: #444; }
 .field { display: block; font-size: 13px; font-weight: 600; color: #5f6368; margin-bottom: 14px; }
 .field:last-child { margin-bottom: 0; }
@@ -33,6 +33,6 @@ textarea { resize: vertical; }
 .savebar { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
 .savebar button {
   padding: 11px 22px; font-size: 14px; font-weight: 600; color: #fff;
-  background: #6c5ce7; border: none; border-radius: 9px; cursor: pointer;
+  background: #EF6417; border: none; border-radius: 9px; cursor: pointer;
 }
 .saved { color: #188038; font-size: 13px; font-weight: 600; }
