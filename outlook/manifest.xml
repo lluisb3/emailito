@@ -15,7 +15,7 @@
   xmlns:mailappor="http://schemas.microsoft.com/office/mailappversionoverrides/1.0"
   xsi:type="MailApp">
 
-  <Id>7e2b9d6a-1c4e-4f3a-9b21-emailito00001</Id>
+  <Id>b1230b22-7e2f-4f3e-b9e3-1ed217846c68</Id>
   <Version>0.1.0</Version>
   <ProviderName>emailito</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
