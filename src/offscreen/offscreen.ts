@@ -58,16 +58,26 @@ async function handleGenerate(msg: LocalGenerateMessage) {
     const eng = await getEngine(msg.model, requestId)
 
     send({ requestId, type: 'LOCAL_STATUS', text: 'Writing your reply on-device…' })
-    const completion = await eng.chat.completions.create({
+    const stream = await eng.chat.completions.create({
       messages: [
         { role: 'system', content: msg.system },
         { role: 'user', content: msg.user },
       ],
       temperature: 0.6,
       max_tokens: 1024,
+      stream: true,
     })
 
-    const text = (completion.choices?.[0]?.message?.content ?? '').trim()
+    let text = ''
+    for await (const chunk of stream) {
+      const piece = chunk.choices?.[0]?.delta?.content ?? ''
+      if (piece) {
+        text += piece
+        send({ requestId, type: 'LOCAL_CHUNK', text: piece })
+      }
+    }
+
+    text = text.trim()
     if (!text) throw new Error('The on-device model returned an empty reply.')
     send({ requestId, type: 'LOCAL_DONE', text })
   } catch (err) {

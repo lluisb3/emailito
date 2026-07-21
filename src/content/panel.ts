@@ -228,8 +228,22 @@ export class Panel {
     this.barFill.style.width = `${Math.round(fraction * 100)}%`
   }
 
+  /** Clear/hide any previous draft before a new generation starts. */
+  resetOutput() {
+    this.outText.value = ''
+    this.outWrap.classList.remove('show')
+  }
+
+  /** Append a streamed fragment, revealing the draft box on the first chunk. */
+  appendChunk(text: string) {
+    this.outWrap.classList.add('show')
+    this.outText.value += text
+    this.outText.scrollTop = this.outText.scrollHeight
+  }
+
   showResult(text: string) {
     this.outWrap.classList.add('show')
     this.outText.value = text
+    this.outText.scrollTop = this.outText.scrollHeight
   }
 }

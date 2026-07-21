@@ -63,24 +63,20 @@ chrome.runtime.onConnect.addListener((port) => {
 
       if (mode === 'cloud') {
         post({ type: 'STATUS', text: 'Contacting Claude…' })
-        const { text } = await generateCloud({
-          apiKey: settings.anthropicKey,
-          model: settings.cloudModel,
-          system,
-          user,
-        })
+        const { text } = await generateCloud(
+          { apiKey: settings.anthropicKey, model: settings.cloudModel, system, user },
+          (d) => post({ type: 'CHUNK', text: d }),
+        )
         post({ type: 'DONE', text })
         return
       }
 
       if (mode === 'ollama') {
         post({ type: 'STATUS', text: `Writing on-device via Ollama (${settings.ollamaModel})…` })
-        const { text } = await generateOllama({
-          baseUrl: settings.ollamaUrl,
-          model: settings.ollamaModel,
-          system,
-          user,
-        })
+        const { text } = await generateOllama(
+          { baseUrl: settings.ollamaUrl, model: settings.ollamaModel, system, user },
+          (d) => post({ type: 'CHUNK', text: d }),
+        )
         post({ type: 'DONE', text })
         return
       }
@@ -94,6 +90,7 @@ chrome.runtime.onConnect.addListener((port) => {
       const relay = (m: OffscreenMessage) => {
         if (m.requestId !== requestId) return
         if (m.type === 'LOCAL_STATUS') post({ type: 'STATUS', text: m.text, progress: m.progress })
+        else if (m.type === 'LOCAL_CHUNK') post({ type: 'CHUNK', text: m.text })
         else if (m.type === 'LOCAL_DONE') {
           post({ type: 'DONE', text: m.text })
           chrome.runtime.onMessage.removeListener(relay)
