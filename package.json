@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "dev:outlook": "vite --config vite.outlook.config.ts",
+    "build:outlook": "tsc --noEmit && vite build --config vite.outlook.config.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },
@@ -16,6 +18,7 @@
   "devDependencies": {
     "@crxjs/vite-plugin": "^2.7.1",
     "@types/chrome": "^0.0.287",
+    "@vitejs/plugin-basic-ssl": "^1.2.0",
     "typescript": "^5.6.3",
     "vite": "^5.4.11"
   }

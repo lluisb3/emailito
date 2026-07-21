@@ -1,0 +1,29 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; color: #202124;
+  background: #fff; font-size: 13px;
+}
+.wrap { padding: 12px 14px 24px; max-width: 480px; margin: 0 auto; }
+header { display: flex; align-items: center; gap: 6px; font-size: 16px; margin-bottom: 10px; }
+.logo { font-size: 18px; }
+label { display: block; font-size: 12px; font-weight: 600; color: #5f6368; margin: 10px 0 4px; }
+textarea, select, input {
+  width: 100%; padding: 8px 10px; font-size: 13px; border: 1px solid #dadce0;
+  border-radius: 8px; background: #fff; color: #202124; font-family: inherit;
+}
+textarea { resize: vertical; min-height: 54px; }
+textarea.draft { min-height: 150px; }
+.primary { color: #fff; background: #6c5ce7; border: none; cursor: pointer; }
+.primary:disabled { background: #b7b1e8; cursor: default; }
+button { padding: 9px 12px; font-size: 13px; font-weight: 600; border-radius: 8px; cursor: pointer; border: 1px solid #dadce0; background: #f8f9fa; color: #3c4043; }
+button.primary { border: none; }
+.wrap > button.primary { width: 100%; margin-top: 12px; padding: 10px; }
+.status { font-size: 12px; color: #5f6368; margin-top: 8px; min-height: 16px; }
+.status.err { color: #c5221f; }
+.actions { display: flex; gap: 8px; margin-top: 8px; }
+.actions button { flex: 1; }
+.actions .primary { flex: 2; }
+.settings { margin-top: 18px; border-top: 1px solid #eee; padding-top: 8px; }
+.settings summary { cursor: pointer; font-weight: 600; color: #3c4043; }
+.settings button { margin-top: 10px; }
+.hint { font-size: 11px; color: #80868b; margin-top: 8px; line-height: 1.4; }

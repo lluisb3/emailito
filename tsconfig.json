@@ -16,5 +16,5 @@
     "noFallthroughCasesInSwitch": true,
     "types": ["chrome", "@mlc-ai/web-llm"]
   },
-  "include": ["src", "vite.config.ts", "manifest.config.ts"]
+  "include": ["src", "outlook", "vite.config.ts", "vite.outlook.config.ts", "manifest.config.ts"]
 }
