@@ -77,7 +77,7 @@ chrome.runtime.onConnect.addListener((port) => {
       }
 
       if (mode === 'ollama') {
-        post({ type: 'STATUS', text: `Writing on-device via Ollama (${settings.ollamaModel})…` })
+        post({ type: 'STATUS', text: `Connecting to Ollama (${settings.ollamaModel})…` })
         const { text } = await generateOllama(
           { baseUrl: settings.ollamaUrl, model: settings.ollamaModel, system, user, signal: controller.signal },
           (d) => post({ type: 'CHUNK', text: d }),
