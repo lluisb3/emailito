@@ -16,6 +16,7 @@ export interface OllamaResult {
 export async function generateOllama(
   opts: { baseUrl: string; model: string; system: string; user: string },
   onDelta?: (text: string) => void,
+  onStatus?: (text: string) => void,
 ): Promise<OllamaResult> {
   const base = opts.baseUrl.replace(/\/+$/, '')
   let res: Response
@@ -63,8 +64,9 @@ export async function generateOllama(
   // still open.
   let raw = ''
   let emitted = ''
+  let announcedThinking = false
   for await (const line of readLines(res)) {
-    let obj: { message?: { content?: string }; done?: boolean; error?: string }
+    let obj: { message?: { content?: string; thinking?: string }; done?: boolean; error?: string }
     try {
       obj = JSON.parse(line)
     } catch {
@@ -72,7 +74,15 @@ export async function generateOllama(
     }
     if (obj.error) throw new Error(`Ollama error: ${obj.error}`)
     const piece = obj.message?.content
-    if (!piece) continue
+    if (!piece) {
+      // Reasoning models stream their thinking in a separate field before any
+      // answer. Surface that so the panel doesn't look frozen during the wait.
+      if (obj.message?.thinking && !announcedThinking) {
+        announcedThinking = true
+        onStatus?.('Model is thinking… (the reply will stream in shortly)')
+      }
+      continue
+    }
     raw += piece
     const visible = visibleFromRaw(raw)
     if (visible.length > emitted.length) {
