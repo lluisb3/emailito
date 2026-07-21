@@ -141,6 +141,7 @@ export class Panel {
           <label>Draft (edit freely)</label>
           <textarea data-el="outtext" style="min-height:150px"></textarea>
           <div class="actions">
+            <button data-act="discard">Discard</button>
             <button data-act="copy">Copy</button>
             <button class="insert" data-act="insert">Insert into reply</button>
           </div>
@@ -172,6 +173,10 @@ export class Panel {
     ;(panel.querySelector('[data-act="settings"]') as HTMLButtonElement).onclick = () => this.cb.onOpenSettings()
     ;(panel.querySelector('[data-act="copy"]') as HTMLButtonElement).onclick = () => this.cb.onCopy(this.outText.value)
     ;(panel.querySelector('[data-act="insert"]') as HTMLButtonElement).onclick = () => this.cb.onInsert(this.outText.value)
+    ;(panel.querySelector('[data-act="discard"]') as HTMLButtonElement).onclick = () => {
+      this.resetOutput()
+      this.setStatus('')
+    }
 
     this.genBtn.onclick = () =>
       this.cb.onGenerate({
