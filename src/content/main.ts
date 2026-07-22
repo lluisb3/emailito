@@ -45,15 +45,20 @@ const panel = new Panel({
   },
   onOpenSettings: () => chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS' }),
   onCloudSetupSubmit: (key) => {
-    if (!key) {
-      panel.setStatus('Enter your Anthropic key, or choose an on-device mode.', true)
-      return
-    }
-    void saveSettings({ anthropicKey: key, cloudDisclosureAccepted: true }).then(() => {
+    void (async () => {
+      // Reuse the already-saved key when the field is left blank (it is never
+      // pre-filled into the page — see panel.showCloudSetup).
+      const saved = await getSettings()
+      const effectiveKey = key || saved.anthropicKey
+      if (!effectiveKey) {
+        panel.setStatus('Enter your Anthropic key, or choose an on-device mode.', true)
+        return
+      }
+      await saveSettings({ anthropicKey: effectiveKey, cloudDisclosureAccepted: true })
       panel.hideCloudSetup()
       panel.setStatus('Cloud enabled. Generating…')
       if (lastArgs) void generate(lastArgs.instruction, lastArgs.tone, lastArgs.mode)
-    })
+    })()
   },
   onCloudSetupCancel: () => {
     panel.hideCloudSetup()
@@ -121,7 +126,7 @@ async function generate(instruction: string, tone: Tone, mode: Mode) {
     const settings = await getSettings()
     if (!settings.anthropicKey || !settings.cloudDisclosureAccepted) {
       panel.setGenerating(false)
-      panel.showCloudSetup(settings.anthropicKey)
+      panel.showCloudSetup(!!settings.anthropicKey)
       return
     }
   }
