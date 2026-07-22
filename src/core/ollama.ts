@@ -173,15 +173,35 @@ export async function generateOllama(
     }
     raw += piece
     const visible = visibleFromRaw(raw)
-    if (visible.length > emitted.length) {
-      onDelta?.(visible.slice(emitted.length))
-      emitted = visible
+    // Hold back a trailing partial that might be the start of a "<think>" tag
+    // (e.g. a lone "<"): if we emitted it and it later completed into a think
+    // block, visibleFromRaw would delete it and `emitted` would stop being a
+    // prefix of `visible`, so the next slice would splice garbage into the draft.
+    const safeLen = visible.length - openTagHeldBack(visible)
+    if (safeLen > emitted.length) {
+      onDelta?.(visible.slice(emitted.length, safeLen))
+      emitted = visible.slice(0, safeLen)
     }
   }
 
   const text = visibleFromRaw(raw).trim()
   if (!text) throw new Error('Ollama returned an empty reply.')
   return { text }
+}
+
+/**
+ * Number of trailing characters of `visible` that form an incomplete "<think>"
+ * opening tag (e.g. "<", "<th") and must not be streamed yet — they may turn
+ * out to be a reasoning block that gets removed. Returns 0 when the tail is
+ * ordinary text (e.g. "a < b", where "< b" is not a tag prefix).
+ */
+function openTagHeldBack(visible: string): number {
+  const tag = '<think>'
+  const lower = visible.toLowerCase()
+  for (let k = Math.min(tag.length - 1, visible.length); k > 0; k--) {
+    if (lower.endsWith(tag.slice(0, k))) return k
+  }
+  return 0
 }
 
 /**
