@@ -90,6 +90,12 @@ async function generate(instruction: string, tone: Tone, mode: Mode) {
   }
 
   lastArgs = { instruction, tone, mode }
+  // Cancel any generation still in flight before starting a new one, so two
+  // streams can't interleave into the same draft box (Regenerate mid-stream).
+  if (currentPort) {
+    currentPort.disconnect()
+    currentPort = null
+  }
   panel.setGenerating(true)
   panel.resetOutput()
 
@@ -170,6 +176,5 @@ async function generate(instruction: string, tone: Tone, mode: Mode) {
     }
   })
 
-  port.onDisconnect.addListener(() => panel.setGenerating(false))
   port.postMessage(msg)
 }

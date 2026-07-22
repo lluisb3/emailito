@@ -44,6 +44,14 @@ export interface LocalGenerateMessage {
   user: string
 }
 
+/** background -> offscreen: cancel the in-flight on-device generation. */
+export interface LocalAbortMessage {
+  type: 'LOCAL_ABORT'
+  requestId: string
+}
+
+export type ToOffscreenMessage = LocalGenerateMessage | LocalAbortMessage
+
 export type OffscreenMessage =
   | { type: 'LOCAL_STATUS'; requestId: string; text: string; progress?: number }
   | { type: 'LOCAL_CHUNK'; requestId: string; text: string }
