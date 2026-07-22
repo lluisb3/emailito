@@ -7,6 +7,7 @@
 //  - the compose/reply editor is a contenteditable with aria-label "Message body"
 import type { ThreadMessage } from '../core/types'
 import type { MailAdapter } from './adapter'
+import { insertDraftInto } from './compose-insert'
 
 function isVisible(el: Element): boolean {
   const he = el as HTMLElement
@@ -58,10 +59,6 @@ function getThread(): ThreadMessage[] {
   return messages
 }
 
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
 /** Find the reply/compose editable region, if the user has one open. */
 function findComposeBox(): HTMLElement | null {
   const boxes = Array.from(
@@ -77,13 +74,7 @@ function findComposeBox(): HTMLElement | null {
 function insertIntoCompose(text: string): boolean {
   const box = findComposeBox()
   if (!box) return false
-  const html = text
-    .split('\n')
-    .map((line) => (line ? escapeHtml(line) : '<br>'))
-    .join('<br>')
-  box.focus()
-  box.innerHTML = `<div>${html}</div><br>${box.innerHTML}`
-  box.dispatchEvent(new InputEvent('input', { bubbles: true }))
+  insertDraftInto(box, text)
   return true
 }
 
