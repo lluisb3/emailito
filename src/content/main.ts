@@ -145,6 +145,16 @@ async function generate(instruction: string, tone: Tone, mode: Mode) {
 
   const port = chrome.runtime.connect({ name: PORT_NAME })
   currentPort = port
+
+  // If the background goes away mid-generation (service worker killed, crash),
+  // surface it instead of leaving the panel on "Loading…" forever. Our own
+  // disconnect() calls don't fire this — only the other end vanishing does.
+  port.onDisconnect.addListener(() => {
+    if (currentPort !== port) return // we finished/stopped normally
+    currentPort = null
+    panel.setGenerating(false)
+    panel.setStatus('Lost the connection while generating — hit Generate to try again.', true)
+  })
   const msg: GenerateMessage = {
     type: 'GENERATE',
     mode: resolved,

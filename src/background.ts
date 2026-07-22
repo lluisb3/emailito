@@ -44,6 +44,14 @@ let requestSeq = 0
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== PORT_NAME) return
 
+  // MV3 terminates an idle service worker after ~30s, and a pending fetch does
+  // NOT reset that timer — so waiting for Ollama to load a large model (30s+)
+  // used to get the worker killed mid-request, aborting the load and leaving
+  // the panel stuck. Any extension API call resets the timer; ping one for as
+  // long as this generation's port is open.
+  const keepalive = setInterval(() => void chrome.runtime.getPlatformInfo(), 20_000)
+  port.onDisconnect.addListener(() => clearInterval(keepalive))
+
   port.onMessage.addListener(async (msg: GenerateMessage) => {
     if (msg.type !== 'GENERATE') return
 
