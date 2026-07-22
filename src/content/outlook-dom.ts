@@ -7,6 +7,7 @@
 //  - the compose/reply editor is a contenteditable with aria-label "Message body"
 import type { ThreadMessage } from '../core/types'
 import type { MailAdapter } from './adapter'
+import { insertDraftInto } from './compose-insert'
 
 function isVisible(el: Element): boolean {
   const he = el as HTMLElement
@@ -40,7 +41,12 @@ function hasOpenThread(): boolean {
 function getSubject(): string {
   // The subject lives in an element whose id ends in "_SUBJECT" (verified in the
   // live OWA DOM); fall back to the reading-pane heading.
-  const el = firstMatch(['[id$="_SUBJECT"]', 'div[role="main"] [role="heading"]', 'span[role="heading"]'])
+  const el = firstMatch([
+    '[id$="_SUBJECT"]',
+    'div[role="main"] [role="heading"]',
+    'div[aria-label="Reading Pane"] [role="heading"]',
+    'span[role="heading"]',
+  ])
   return el?.textContent?.trim() ?? ''
 }
 
@@ -49,17 +55,22 @@ function getThread(): ThreadMessage[] {
   for (const body of messageBodies()) {
     const text = body.innerText?.trim()
     if (!text) continue
-    // Look for a sender near this message (an email-looking element in its header).
+    // Look for a sender in this message's HEADER, not its body: an HTML email can
+    // embed <span title="boss@corp.com"> in its content to spoof the From line
+    // (which also feeds the prompt). Skip any candidate inside the rendered body.
     const container = body.closest('[role="listitem"], article, div[aria-label]') ?? body.parentElement
-    const senderEl = container?.querySelector<HTMLElement>('span[title*="@"], span[aria-label*="@"]')
+    const candidates = container?.querySelectorAll<HTMLElement>('span[title*="@"], span[aria-label*="@"]') ?? []
+    let senderEl: HTMLElement | null = null
+    for (const el of candidates) {
+      if (!body.contains(el)) {
+        senderEl = el
+        break
+      }
+    }
     const from = senderEl?.getAttribute('title') || senderEl?.textContent?.trim() || undefined
     messages.push({ from, text })
   }
   return messages
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
 /** Find the reply/compose editable region, if the user has one open. */
@@ -77,20 +88,8 @@ function findComposeBox(): HTMLElement | null {
 function insertIntoCompose(text: string): boolean {
   const box = findComposeBox()
   if (!box) return false
-  const html = text
-    .split('\n')
-    .map((line) => (line ? escapeHtml(line) : '<br>'))
-    .join('<br>')
-  box.focus()
-  box.innerHTML = `<div>${html}</div><br>${box.innerHTML}`
-  box.dispatchEvent(new InputEvent('input', { bubbles: true }))
+  insertDraftInto(box, text)
   return true
-}
-
-/** The contact being replied to — the sender of the most recent message. */
-function getContact(): string | undefined {
-  const thread = getThread()
-  return thread.length ? thread[thread.length - 1].from : undefined
 }
 
 export const outlookAdapter: MailAdapter = {
@@ -98,6 +97,5 @@ export const outlookAdapter: MailAdapter = {
   hasOpenThread,
   getSubject,
   getThread,
-  getContact,
   insertIntoCompose,
 }

@@ -14,6 +14,21 @@ export async function saveSettings(patch: Partial<Settings>): Promise<Settings> 
   return next
 }
 
+/**
+ * One-time migration for users updating from a build whose default ollamaModel
+ * was 'llama3.2:3b'. If they never explicitly saved a model, the 0.5 default
+ * bump to qwen2.5:7b would silently switch them to a model they haven't pulled
+ * (or can't fit) and break drafting. Pin the old default so only NEW installs
+ * get the new one.
+ */
+export async function migrateOllamaDefaultOnUpdate(): Promise<void> {
+  const stored = await chrome.storage.local.get(KEY)
+  const s = stored[KEY] as Partial<Settings> | undefined
+  if (!s || s.ollamaModel === undefined) {
+    await chrome.storage.local.set({ [KEY]: { ...(s ?? {}), ollamaModel: 'llama3.2:3b' } })
+  }
+}
+
 export function onSettingsChanged(cb: (s: Settings) => void): void {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes[KEY]) {

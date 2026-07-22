@@ -9,11 +9,18 @@
 // offscreen document loads, which probes WebGPU and logs "No available adapters"
 // on GPU-less machines before we can guard against it. Type-only import is safe.
 import type { MLCEngine } from '@mlc-ai/web-llm'
-import type { LocalGenerateMessage, OffscreenMessage } from '../core/messages'
+import type { LocalGenerateMessage, OffscreenMessage, ToOffscreenMessage } from '../core/messages'
 
 // Cache the loaded engine per model so we only pay the (large) load once.
 let engine: MLCEngine | null = null
 let loadedModel: string | null = null
+
+// Only one on-device generation may run at a time: WebLLM shares one engine and
+// interleaving two streams (or loading two engines at once) corrupts output or
+// OOMs the GPU. `active` serializes requests; `activeRequestId` lets a newer
+// request or an ABORT cancel the current stream.
+let active: Promise<void> = Promise.resolve()
+let activeRequestId: string | null = null
 
 function send(msg: OffscreenMessage) {
   chrome.runtime.sendMessage(msg)
@@ -64,23 +71,33 @@ async function handleGenerate(msg: LocalGenerateMessage) {
         { role: 'user', content: msg.user },
       ],
       temperature: 0.6,
-      max_tokens: 1024,
+      max_tokens: 2048,
       stream: true,
     })
 
     let text = ''
+    let truncated = false
     for await (const chunk of stream) {
+      // A newer request (or an abort) superseded this one — stop streaming and
+      // let WebLLM's async iterator clean up rather than writing stale tokens.
+      if (activeRequestId !== requestId) {
+        await eng.interruptGenerate?.()
+        return
+      }
       const piece = chunk.choices?.[0]?.delta?.content ?? ''
       if (piece) {
         text += piece
         send({ requestId, type: 'LOCAL_CHUNK', text: piece })
       }
+      if (chunk.choices?.[0]?.finish_reason === 'length') truncated = true
     }
 
     text = text.trim()
+    if (activeRequestId !== requestId) return
     if (!text) throw new Error('The on-device model returned an empty reply.')
-    send({ requestId, type: 'LOCAL_DONE', text })
+    send({ requestId, type: 'LOCAL_DONE', text, truncated })
   } catch (err) {
+    if (activeRequestId !== requestId) return // superseded/aborted; swallow
     send({
       requestId,
       type: 'LOCAL_ERROR',
@@ -89,6 +106,19 @@ async function handleGenerate(msg: LocalGenerateMessage) {
   }
 }
 
-chrome.runtime.onMessage.addListener((msg: LocalGenerateMessage) => {
-  if (msg?.type === 'LOCAL_GENERATE') void handleGenerate(msg)
+chrome.runtime.onMessage.addListener((msg: ToOffscreenMessage, sender) => {
+  // Only ever act on messages from our own extension's contexts.
+  if (sender.id !== chrome.runtime.id) return
+  if (msg?.type === 'LOCAL_GENERATE') {
+    // Mark this as the request that owns the engine, superseding any older one,
+    // and run it after the current generation drains (serialized — never two at
+    // once on the shared MLCEngine).
+    activeRequestId = msg.requestId
+    active = active.then(() => handleGenerate(msg))
+  } else if (msg?.type === 'LOCAL_ABORT') {
+    if (activeRequestId === msg.requestId) {
+      activeRequestId = null
+      void engine?.interruptGenerate?.()
+    }
+  }
 })

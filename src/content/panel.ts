@@ -137,7 +137,9 @@ export class Panel {
     const host = document.createElement('div')
     host.id = 'emailito-root'
     document.documentElement.appendChild(host)
-    this.root = host.attachShadow({ mode: 'open' })
+    // Closed so the mail page's own scripts can't reach into the panel via
+    // host.shadowRoot and read the draft or the (pre-filled) API key input.
+    this.root = host.attachShadow({ mode: 'closed' })
     this.render()
   }
 
@@ -353,9 +355,15 @@ export class Panel {
     this.outText.scrollTop = this.outText.scrollHeight
   }
 
-  /** First-run cloud disclosure + key entry (replaces the normal controls). */
-  showCloudSetup(prefillKey = '') {
-    this.cloudKeyInput.value = prefillKey
+  /**
+   * First-run cloud disclosure + key entry (replaces the normal controls).
+   * The saved key is never passed in or pre-filled — an in-page input lives in
+   * the mail document, so echoing the key there would expose it. When a key is
+   * already saved the field can be left blank and the background reuses it.
+   */
+  showCloudSetup(hasSavedKey = false) {
+    this.cloudKeyInput.value = ''
+    this.cloudKeyInput.placeholder = hasSavedKey ? 'Using your saved key — leave blank' : 'sk-ant-…'
     this.controlsEl.style.display = 'none'
     this.cloudSetupEl.style.display = 'block'
     this.cloudKeyInput.focus()

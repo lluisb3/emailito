@@ -8,7 +8,7 @@
 // bodies, no storage, no analytics.
 
 import { PORT_NAME, type ErrorCode, type GenerateMessage, type OffscreenMessage, type PortResponse } from './core/messages'
-import { getSettings } from './core/settings'
+import { getSettings, migrateOllamaDefaultOnUpdate } from './core/settings'
 import { buildSystemPrompt, buildUserPrompt, sanitizeDraft } from './core/prompt'
 import { generateCloud } from './core/cloud'
 import { generateOllama } from './core/ollama'
@@ -38,8 +38,6 @@ async function ensureOffscreen(): Promise<void> {
     creatingOffscreen = null
   }
 }
-
-let requestSeq = 0
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== PORT_NAME) return
@@ -76,11 +74,11 @@ chrome.runtime.onConnect.addListener((port) => {
 
       if (mode === 'cloud') {
         post({ type: 'STATUS', text: 'Contacting Claude…' })
-        const { text } = await generateCloud(
+        const { text, truncated } = await generateCloud(
           { apiKey: settings.anthropicKey, model: settings.cloudModel, system, user, signal: controller.signal },
           (d) => post({ type: 'CHUNK', text: d }),
         )
-        post({ type: 'DONE', text: sanitizeDraft(text, settings.userName) })
+        post({ type: 'DONE', text: sanitizeDraft(text, settings.userName), truncated })
         return
       }
 
@@ -99,14 +97,18 @@ chrome.runtime.onConnect.addListener((port) => {
       post({ type: 'STATUS', text: 'Starting on-device model…' })
       await ensureOffscreen()
 
-      const requestId = `req-${++requestSeq}`
+      // Unguessable + unique per request: a `req-${seq}` counter reset to 1 on
+      // every service-worker restart, so a stale generation from before the
+      // restart could collide with the new request's relay.
+      const requestId = crypto.randomUUID()
 
-      const relay = (m: OffscreenMessage) => {
+      const relay = (m: OffscreenMessage, sender: chrome.runtime.MessageSender) => {
+        if (sender.id !== chrome.runtime.id) return // only our own offscreen doc
         if (m.requestId !== requestId) return
         if (m.type === 'LOCAL_STATUS') post({ type: 'STATUS', text: m.text, progress: m.progress })
         else if (m.type === 'LOCAL_CHUNK') post({ type: 'CHUNK', text: m.text })
         else if (m.type === 'LOCAL_DONE') {
-          post({ type: 'DONE', text: sanitizeDraft(m.text, settings.userName) })
+          post({ type: 'DONE', text: sanitizeDraft(m.text, settings.userName), truncated: m.truncated })
           chrome.runtime.onMessage.removeListener(relay)
         } else if (m.type === 'LOCAL_ERROR') {
           post({ type: 'ERROR', message: m.message })
@@ -114,15 +116,30 @@ chrome.runtime.onConnect.addListener((port) => {
         }
       }
       chrome.runtime.onMessage.addListener(relay)
-      port.onDisconnect.addListener(() => chrome.runtime.onMessage.removeListener(relay))
-
-      chrome.runtime.sendMessage({
-        type: 'LOCAL_GENERATE',
-        requestId,
-        model: settings.localModel,
-        system,
-        user,
+      port.onDisconnect.addListener(() => {
+        chrome.runtime.onMessage.removeListener(relay)
+        // Stop / panel closed: tell the offscreen doc to cancel, so the GPU
+        // isn't left generating a draft nobody will read.
+        void chrome.runtime.sendMessage({ type: 'LOCAL_ABORT', requestId }).catch(() => {})
       })
+
+      // Awaited so a missing receiver (crashed offscreen doc) surfaces as an
+      // error instead of leaving the panel stuck on "Starting…" forever.
+      try {
+        await chrome.runtime.sendMessage({
+          type: 'LOCAL_GENERATE',
+          requestId,
+          model: settings.localModel,
+          system,
+          user,
+        })
+      } catch {
+        chrome.runtime.onMessage.removeListener(relay)
+        post({
+          type: 'ERROR',
+          message: 'Could not reach the on-device engine. Reload the mail tab and try again.',
+        })
+      }
     } catch (err) {
       const code = (err as { code?: ErrorCode })?.code
       post({
@@ -134,12 +151,16 @@ chrome.runtime.onConnect.addListener((port) => {
   })
 })
 
-// Open the options page on install so the user sees the privacy model up front.
+// Open the options page on install so the user sees the privacy model up front;
+// on update, preserve an existing user's effective Ollama model.
 chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason === 'install') chrome.runtime.openOptionsPage()
+  else if (details.reason === 'update') void migrateOllamaDefaultOnUpdate()
 })
 
-// Content scripts can't open the options page directly; relay the request.
-chrome.runtime.onMessage.addListener((msg) => {
+// Content scripts can't open the options page directly; relay the request —
+// but only from our own extension's contexts.
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (sender.id !== chrome.runtime.id) return
   if (msg?.type === 'OPEN_OPTIONS') chrome.runtime.openOptionsPage()
 })
