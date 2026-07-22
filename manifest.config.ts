@@ -12,6 +12,16 @@ export default defineManifest({
   description:
     'Write email replies with AI that never remembers your email. On-device by default; optional bring-your-own-key cloud.',
   version: pkg.version,
+  icons: {
+    '16': 'icons/icon-16.png',
+    '32': 'icons/icon-32.png',
+    '48': 'icons/icon-48.png',
+    '128': 'icons/icon-128.png',
+  },
+  action: {
+    default_title: 'emailito — draft a reply',
+    default_icon: { '16': 'icons/icon-16.png', '32': 'icons/icon-32.png', '48': 'icons/icon-48.png' },
+  },
   // storage: save settings (mode, tone, signature, BYO key) locally.
   // offscreen: run the on-device model in an isolated document with WebGPU.
   permissions: ['storage', 'offscreen'],
