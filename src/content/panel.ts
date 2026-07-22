@@ -27,6 +27,8 @@ const STYLE = `
 }
 .panel.open { display: flex; }
 .head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: #EF6417; color: #fff; }
+.head .mark { width: 24px; height: 24px; background: #fff; border-radius: 7px; display: grid; place-items: center; flex: none; }
+.head .mark svg { width: 18px; height: 18px; }
 .head .title { font-weight: 600; font-size: 15px; flex: 1; }
 .head button { background: transparent; border: none; color: #fff; cursor: pointer; font-size: 16px; opacity: .9; }
 .head button:hover { opacity: 1; }
@@ -158,6 +160,7 @@ export class Panel {
     panel.className = 'panel'
     panel.innerHTML = `
       <div class="head">
+        <span class="mark">${ROBOT_SVG}</span>
         <span class="title">emailito</span>
         <button data-act="settings" title="Settings">⚙️</button>
         <button data-act="close" title="Close">✕</button>
