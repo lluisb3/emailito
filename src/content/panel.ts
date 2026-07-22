@@ -11,10 +11,12 @@ const STYLE = `
 * { box-sizing: border-box; font-family: 'Google Sans', Roboto, Arial, sans-serif; }
 .launcher {
   position: fixed; right: 24px; bottom: 24px; z-index: 2147483000;
-  width: 52px; height: 52px; border-radius: 50%; border: none; cursor: pointer;
-  background: #6c5ce7; color: #fff; font-size: 22px; box-shadow: 0 4px 14px rgba(0,0,0,.25);
+  width: 54px; height: 54px; border-radius: 50%; cursor: pointer;
+  background: #FFF7EF; border: 1px solid #EAD9C8; padding: 0;
+  display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0,0,0,.25);
   transition: transform .12s ease;
 }
+.launcher svg { width: 38px; height: 38px; display: block; }
 .launcher:hover { transform: scale(1.06); }
 .panel {
   position: fixed; right: 24px; bottom: 88px; z-index: 2147483000;
@@ -24,7 +26,9 @@ const STYLE = `
   box-shadow: 0 10px 40px rgba(0,0,0,.28); border: 1px solid #e0e0e0;
 }
 .panel.open { display: flex; }
-.head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: #6c5ce7; color: #fff; }
+.head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: #EF6417; color: #fff; }
+.head .mark { width: 24px; height: 24px; background: #fff; border-radius: 7px; display: grid; place-items: center; flex: none; }
+.head .mark svg { width: 18px; height: 18px; }
 .head .title { font-weight: 600; font-size: 15px; flex: 1; }
 .head button { background: transparent; border: none; color: #fff; cursor: pointer; font-size: 16px; opacity: .9; }
 .head button:hover { opacity: 1; }
@@ -38,26 +42,28 @@ textarea { resize: vertical; min-height: 54px; }
 .row > * { flex: 1; }
 .modewrap { display: flex; gap: 5px; margin-top: 4px; }
 .modebtn { flex: 1; padding: 6px 3px; font-size: 11.5px; font-weight: 600; border: 1px solid #dadce0; border-radius: 8px; background: #f8f9fa; cursor: pointer; color: #3c4043; text-align: center; }
-.modebtn.active { background: #eae6ff; border-color: #6c5ce7; color: #4b3bcb; }
+.modebtn.active { background: #FDE7D6; border-color: #EF6417; color: #B5490F; }
 .modebtn .sub { display: block; font-weight: 400; font-size: 9px; color: #80868b; margin-top: 2px; line-height: 1.1; }
-.modebtn.active .sub { color: #6c5ce7; }
-.modebtn.active .sub { color: #6c5ce7; }
-.primary { width: 100%; margin-top: 12px; padding: 10px; font-size: 14px; font-weight: 600; color: #fff; background: #6c5ce7; border: none; border-radius: 8px; cursor: pointer; }
-.primary:disabled { background: #b7b1e8; cursor: default; }
+.modebtn.active .sub { color: #EF6417; }
+.modebtn.active .sub { color: #EF6417; }
+.primary { width: 100%; margin-top: 12px; padding: 10px; font-size: 14px; font-weight: 600; color: #fff; background: #EF6417; border: none; border-radius: 8px; cursor: pointer; }
+.primary:disabled { background: #F3B183; cursor: default; }
 .primary.stop { background: #c5221f; }
 .status { font-size: 12px; color: #5f6368; margin-top: 10px; min-height: 16px; }
 .status.err { color: #c5221f; }
 .bar { height: 4px; background: #eee; border-radius: 3px; overflow: hidden; margin-top: 6px; display: none; }
 .bar.show { display: block; }
-.bar > i { display: block; height: 100%; width: 0%; background: #6c5ce7; transition: width .2s; }
+.bar > i { display: block; height: 100%; width: 0%; background: #EF6417; transition: width .2s; }
 .out { margin-top: 12px; display: none; }
 .out.show { display: block; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .actions button { flex: 1 1 45%; padding: 8px; font-size: 13px; font-weight: 600; border-radius: 8px; cursor: pointer; border: 1px solid #dadce0; background: #f8f9fa; color: #3c4043; }
-.actions .insert { flex-basis: 100%; background: #6c5ce7; color: #fff; border: none; }
+.actions .insert { flex-basis: 100%; background: #EF6417; color: #fff; border: none; }
 .note { font-size: 11px; color: #80868b; margin-top: 10px; line-height: 1.4; }
 .cloudsetup { display: none; }
-.cloudsetup h3 { margin: 2px 0 6px; font-size: 15px; color: #202124; }
+.cloudhead { display: grid; place-items: center; width: 52px; height: 52px; margin: 2px auto 8px; background: #FFF7EF; border-radius: 14px; }
+.cloudhead svg { width: 38px; height: 38px; }
+.cloudsetup h3 { margin: 2px 0 6px; font-size: 15px; color: #202124; text-align: center; }
 .cloudsetup p { font-size: 12.5px; color: #444; line-height: 1.5; margin: 8px 0; }
 .cloudsetup input { width: 100%; padding: 8px 10px; font-size: 13px; border: 1px solid #dadce0; border-radius: 8px; }
 .cloudsetup .hint { font-size: 11px; color: #80868b; margin: 6px 0 0; }
@@ -86,6 +92,22 @@ export interface PanelCallbacks {
   onCopy: (text: string) => void
   onOpenSettings: () => void
 }
+
+// The emailito robot mark, inlined so the launcher needs no network/resource.
+const ROBOT_SVG = `<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs><linearGradient id="emlg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF8A4C"/><stop offset="1" stop-color="#EF6417"/></linearGradient></defs>
+  <g transform="translate(0,26)">
+    <line x1="128" y1="46" x2="128" y2="30" stroke="#2A2320" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="128" cy="18" r="18" fill="#1F7A8C"/>
+    <text x="128" y="25" text-anchor="middle" font-family="system-ui, sans-serif" font-size="22" font-weight="800" fill="#EAFBFD">@</text>
+    <rect x="40" y="120" width="16" height="40" rx="8" fill="#D2551A"/><rect x="200" y="120" width="16" height="40" rx="8" fill="#D2551A"/>
+    <rect x="52" y="46" width="152" height="150" rx="46" fill="url(#emlg)" stroke="#2A2320" stroke-width="9"/>
+    <rect x="74" y="82" width="108" height="88" rx="28" fill="#241E1B"/>
+    <rect x="98" y="104" width="22" height="26" rx="8" fill="#37C6D6"/><rect x="136" y="104" width="22" height="26" rx="8" fill="#37C6D6"/>
+    <rect x="102" y="108" width="7" height="8" rx="3" fill="#EAFBFD" opacity="0.9"/><rect x="140" y="108" width="7" height="8" rx="3" fill="#EAFBFD" opacity="0.9"/>
+    <path d="M112 150 q16 13 32 0" fill="none" stroke="#37C6D6" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>`
 
 export class Panel {
   private root: ShadowRoot
@@ -132,7 +154,7 @@ export class Panel {
     const launcher = document.createElement('button')
     launcher.className = 'launcher'
     launcher.title = 'Draft a reply with emailito'
-    launcher.textContent = '✍️'
+    launcher.innerHTML = ROBOT_SVG
     launcher.onclick = () => this.toggle()
     this.root.appendChild(launcher)
 
@@ -140,6 +162,7 @@ export class Panel {
     panel.className = 'panel'
     panel.innerHTML = `
       <div class="head">
+        <span class="mark">${ROBOT_SVG}</span>
         <span class="title">emailito</span>
         <button data-act="settings" title="Settings">⚙️</button>
         <button data-act="close" title="Close">✕</button>
@@ -172,6 +195,7 @@ export class Panel {
           <div class="note" data-el="note"></div>
         </div>
         <div class="cloudsetup" data-el="cloudsetup">
+          <div class="cloudhead">${ROBOT_SVG}</div>
           <h3>Use Cloud (Claude)?</h3>
           <p>Cloud writes higher-quality drafts. To do that, this email is sent to Anthropic using <b>your own API key</b>. Anthropic doesn't train on it by default and, on a zero-retention tier, doesn't store it — but it <b>is</b> processed in plaintext on their servers (a contractual guarantee, not a cryptographic one). The on-device modes (Ollama / Browser) keep everything on your machine.</p>
           <label>Your Anthropic API key</label>
