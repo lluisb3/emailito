@@ -4,6 +4,7 @@
 
 import type { ThreadMessage } from '../core/types'
 import type { MailAdapter } from './adapter'
+import { insertDraftInto } from './compose-insert'
 
 function isVisible(el: Element): boolean {
   const he = el as HTMLElement
@@ -53,35 +54,15 @@ export function findComposeBox(): HTMLElement | null {
   return boxes.length ? boxes[boxes.length - 1] : null
 }
 
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
 /**
- * Insert text into the compose box (prepending above any quoted history),
- * dispatching an input event so Gmail registers the change.
+ * Insert text into the compose box (prepending above any quoted history).
  * Returns false if no compose box is open.
  */
 export function insertIntoCompose(text: string): boolean {
   const box = findComposeBox()
   if (!box) return false
-
-  const html = text
-    .split('\n')
-    .map((line) => (line ? escapeHtml(line) : '<br>'))
-    .join('<br>')
-
-  box.focus()
-  // Put the draft at the top; keep whatever quoted content Gmail already placed.
-  box.innerHTML = `<div>${html}</div><br>${box.innerHTML}`
-  box.dispatchEvent(new InputEvent('input', { bubbles: true }))
+  insertDraftInto(box, text)
   return true
-}
-
-/** The contact being replied to — the sender of the most recent message. */
-function getContact(): string | undefined {
-  const thread = getThread()
-  return thread.length ? thread[thread.length - 1].from : undefined
 }
 
 export const gmailAdapter: MailAdapter = {
@@ -89,6 +70,5 @@ export const gmailAdapter: MailAdapter = {
   hasOpenThread,
   getSubject,
   getThread,
-  getContact,
   insertIntoCompose,
 }

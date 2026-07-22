@@ -5,6 +5,28 @@ All notable changes to emailito are documented here. Versions follow
 `main`, **patch** for bug-fixes, and **1.0.0** when emailito is published to
 the Chrome Web Store.
 
+## [0.5.2] — 2026-07-22
+
+Security + correctness hardening from a full code & security review.
+
+- **Security:** closed the panel's shadow root and stopped pre-filling the
+  saved Anthropic key into an in-page input (page scripts could read it);
+  draft insertion no longer round-trips through `innerHTML` (mutation-XSS
+  surface on quoted sender HTML); message listeners verify the sender;
+  prompt hardened to treat the thread as untrusted, non-instruction input.
+- **Concurrency:** overlapping generations can no longer interleave into one
+  draft; the on-device engine serializes and cancels superseded/stopped runs
+  instead of double-loading a model; request ids are unique across
+  service-worker restarts.
+- **Correctness:** drafts hitting the token cap are flagged instead of shown
+  as complete; Ollama `<think>` tags split across chunks no longer corrupt
+  the stream; the Ollama default bump is migrated so it doesn't break
+  existing users; remote/LAN Ollama URLs get an honest message; Outlook
+  subject fallback restored and the sender is read from the header only.
+- **Privacy:** removed per-contact tone memory, which persisted correspondent
+  email addresses locally — the tone is now a per-reply choice, nothing about
+  who you email is stored.
+
 ## [0.5.1] — 2026-07-22
 
 - **Bug-Fix:** Chrome's MV3 idle timer killed the service worker ~30s into
