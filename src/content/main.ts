@@ -62,6 +62,10 @@ const panel = new Panel({
     panel.setMode('ollama')
     panel.setStatus('Staying on-device. Pick Ollama or Browser, or add a key later in Settings.')
   },
+  onOllamaRetry: () => {
+    panel.hideOllamaSetup()
+    if (lastArgs) void generate(lastArgs.instruction, lastArgs.tone, lastArgs.mode)
+  },
 })
 
 // Set the tone dropdown for whoever we're replying to now: the saved tone if we
@@ -162,9 +166,20 @@ async function generate(instruction: string, tone: Tone, mode: Mode) {
       port.disconnect()
     } else if (res.type === 'ERROR') {
       panel.setGenerating(false)
-      panel.setStatus(res.message, true)
       currentPort = null
       port.disconnect()
+      // A down / blocked Ollama server gets the guided setup card instead of a
+      // raw error line; everything else (incl. the friendly out-of-memory and
+      // model-not-installed messages) shows inline.
+      if (res.code === 'ollama-unreachable' || res.code === 'ollama-forbidden') {
+        panel.showOllamaSetup(
+          res.code === 'ollama-forbidden'
+            ? "Ollama is running but refused the extension. Restart it with OLLAMA_ORIGINS='*' ollama serve."
+            : "emailito couldn't reach Ollama on your machine.",
+        )
+      } else {
+        panel.setStatus(res.message, true)
+      }
     }
   })
 
