@@ -15,6 +15,18 @@ import type { LocalGenerateMessage, OffscreenMessage, ToOffscreenMessage } from 
 let engine: MLCEngine | null = null
 let loadedModel: string | null = null
 
+// The settings dropdown lists q4f16 models (smallest / fastest), but their
+// shaders start with `enable f16;`, which needs the WebGPU `shader-f16`
+// feature. Some browsers expose a GPU adapter *without* it (Chrome's
+// experimental Linux/Vulkan support today) — there the f16 shaders fail to
+// compile with a cryptic "Invalid ShaderModule … index_kernel" after the full
+// model download. Every listed model ships a q4f32 sibling that needs no f16,
+// so silently substitute it. Costs some extra VRAM/download; beats a dead end.
+function resolveModelForAdapter(model: string, adapter: { features?: { has(f: string): boolean } }): string {
+  if (adapter.features?.has('shader-f16')) return model
+  return model.replace('q4f16_1', 'q4f32_1')
+}
+
 // Only one on-device generation may run at a time: WebLLM shares one engine and
 // interleaving two streams (or loading two engines at once) corrupts output or
 // OOMs the GPU. `active` serializes requests; `activeRequestId` lets a newer
@@ -54,7 +66,11 @@ async function handleGenerate(msg: LocalGenerateMessage) {
     // Probe for a usable GPU adapter *before* WebLLM does — otherwise WebLLM
     // throws a cryptic "No available adapters" and logs it to the extension's
     // Errors panel. Throwing here keeps it caught and gives an actionable message.
-    const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu
+    const gpu = (
+      navigator as Navigator & {
+        gpu?: { requestAdapter(): Promise<{ features?: { has(f: string): boolean } } | null> }
+      }
+    ).gpu
     const adapter = gpu ? await gpu.requestAdapter().catch(() => null) : null
     if (!adapter) {
       throw new Error(
@@ -62,7 +78,15 @@ async function handleGenerate(msg: LocalGenerateMessage) {
           'Use Ollama or Cloud (both work now), or on Linux enable chrome://flags/#enable-unsafe-webgpu and #enable-vulkan, then relaunch.',
       )
     }
-    const eng = await getEngine(msg.model, requestId)
+    const model = resolveModelForAdapter(msg.model, adapter)
+    if (model !== msg.model) {
+      send({
+        requestId,
+        type: 'LOCAL_STATUS',
+        text: 'This GPU adapter lacks f16 shader support — using the f32 build of the model instead.',
+      })
+    }
+    const eng = await getEngine(model, requestId)
 
     send({ requestId, type: 'LOCAL_STATUS', text: 'Writing your reply on-device…' })
     const stream = await eng.chat.completions.create({
