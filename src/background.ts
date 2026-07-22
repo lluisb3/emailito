@@ -74,11 +74,11 @@ chrome.runtime.onConnect.addListener((port) => {
 
       if (mode === 'cloud') {
         post({ type: 'STATUS', text: 'Contacting Claude…' })
-        const { text } = await generateCloud(
+        const { text, truncated } = await generateCloud(
           { apiKey: settings.anthropicKey, model: settings.cloudModel, system, user, signal: controller.signal },
           (d) => post({ type: 'CHUNK', text: d }),
         )
-        post({ type: 'DONE', text: sanitizeDraft(text, settings.userName) })
+        post({ type: 'DONE', text: sanitizeDraft(text, settings.userName), truncated })
         return
       }
 
@@ -108,7 +108,7 @@ chrome.runtime.onConnect.addListener((port) => {
         if (m.type === 'LOCAL_STATUS') post({ type: 'STATUS', text: m.text, progress: m.progress })
         else if (m.type === 'LOCAL_CHUNK') post({ type: 'CHUNK', text: m.text })
         else if (m.type === 'LOCAL_DONE') {
-          post({ type: 'DONE', text: sanitizeDraft(m.text, settings.userName) })
+          post({ type: 'DONE', text: sanitizeDraft(m.text, settings.userName), truncated: m.truncated })
           chrome.runtime.onMessage.removeListener(relay)
         } else if (m.type === 'LOCAL_ERROR') {
           post({ type: 'ERROR', message: m.message })

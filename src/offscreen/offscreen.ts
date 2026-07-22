@@ -71,11 +71,12 @@ async function handleGenerate(msg: LocalGenerateMessage) {
         { role: 'user', content: msg.user },
       ],
       temperature: 0.6,
-      max_tokens: 1024,
+      max_tokens: 2048,
       stream: true,
     })
 
     let text = ''
+    let truncated = false
     for await (const chunk of stream) {
       // A newer request (or an abort) superseded this one — stop streaming and
       // let WebLLM's async iterator clean up rather than writing stale tokens.
@@ -88,12 +89,13 @@ async function handleGenerate(msg: LocalGenerateMessage) {
         text += piece
         send({ requestId, type: 'LOCAL_CHUNK', text: piece })
       }
+      if (chunk.choices?.[0]?.finish_reason === 'length') truncated = true
     }
 
     text = text.trim()
     if (activeRequestId !== requestId) return
     if (!text) throw new Error('The on-device model returned an empty reply.')
-    send({ requestId, type: 'LOCAL_DONE', text })
+    send({ requestId, type: 'LOCAL_DONE', text, truncated })
   } catch (err) {
     if (activeRequestId !== requestId) return // superseded/aborted; swallow
     send({

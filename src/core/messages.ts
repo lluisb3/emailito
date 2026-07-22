@@ -31,7 +31,7 @@ export interface GenerateMessage {
 export type PortResponse =
   | { type: 'STATUS'; text: string; progress?: number }
   | { type: 'CHUNK'; text: string } // incremental delta appended to the draft
-  | { type: 'DONE'; text: string } // final, authoritative full text
+  | { type: 'DONE'; text: string; truncated?: boolean } // final, authoritative full text
   | { type: 'ERROR'; message: string; code?: ErrorCode }
 
 // --- background <-> offscreen (runtime messages, correlated by requestId) ---
@@ -55,5 +55,5 @@ export type ToOffscreenMessage = LocalGenerateMessage | LocalAbortMessage
 export type OffscreenMessage =
   | { type: 'LOCAL_STATUS'; requestId: string; text: string; progress?: number }
   | { type: 'LOCAL_CHUNK'; requestId: string; text: string }
-  | { type: 'LOCAL_DONE'; requestId: string; text: string }
+  | { type: 'LOCAL_DONE'; requestId: string; text: string; truncated?: boolean }
   | { type: 'LOCAL_ERROR'; requestId: string; message: string }

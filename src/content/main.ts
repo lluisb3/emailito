@@ -158,7 +158,12 @@ async function generate(instruction: string, tone: Tone, mode: Mode) {
       panel.appendChunk(res.text)
     } else if (res.type === 'DONE') {
       panel.setGenerating(false)
-      panel.setStatus('Draft ready — review before sending.')
+      panel.setStatus(
+        res.truncated
+          ? 'Draft ready, but it hit the length limit and may be cut off — shorten your request or finish it by hand.'
+          : 'Draft ready — review before sending.',
+        res.truncated,
+      )
       panel.showResult(res.text)
       currentPort = null
       port.disconnect()

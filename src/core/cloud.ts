@@ -14,6 +14,8 @@ const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages'
 
 export interface CloudResult {
   text: string
+  /** True if the model hit the output-token cap and the reply is cut off. */
+  truncated?: boolean
 }
 
 /**
@@ -40,7 +42,7 @@ export async function generateCloud(
     },
     body: JSON.stringify({
       model: opts.model,
-      max_tokens: 1024,
+      max_tokens: 2048,
       stream: true,
       system: opts.system,
       messages: [{ role: 'user', content: opts.user }],
@@ -62,11 +64,16 @@ export async function generateCloud(
   }
 
   let text = ''
+  let truncated = false
   for await (const line of readLines(res)) {
     if (!line.startsWith('data:')) continue
     const payload = line.slice(5).trim()
     if (!payload || payload === '[DONE]') continue
-    let evt: { type?: string; delta?: { type?: string; text?: string }; error?: { message?: string } }
+    let evt: {
+      type?: string
+      delta?: { type?: string; text?: string; stop_reason?: string }
+      error?: { message?: string }
+    }
     try {
       evt = JSON.parse(payload)
     } catch {
@@ -74,6 +81,11 @@ export async function generateCloud(
     }
     if (evt.type === 'error') {
       throw new Error(`Anthropic stream error: ${evt.error?.message ?? 'unknown'}`)
+    }
+    // message_delta carries the final stop_reason; 'max_tokens' means the reply
+    // was cut off at the cap rather than finishing on its own.
+    if (evt.type === 'message_delta' && evt.delta?.stop_reason === 'max_tokens') {
+      truncated = true
     }
     if (evt.type === 'content_block_delta' && evt.delta?.type === 'text_delta') {
       const piece = evt.delta.text ?? ''
@@ -86,5 +98,5 @@ export async function generateCloud(
 
   text = text.trim()
   if (!text) throw new Error('Anthropic returned an empty reply.')
-  return { text }
+  return { text, truncated }
 }
