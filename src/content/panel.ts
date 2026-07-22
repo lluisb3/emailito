@@ -61,7 +61,9 @@ textarea { resize: vertical; min-height: 54px; }
 .actions .insert { flex-basis: 100%; background: #EF6417; color: #fff; border: none; }
 .note { font-size: 11px; color: #80868b; margin-top: 10px; line-height: 1.4; }
 .cloudsetup { display: none; }
-.cloudsetup h3 { margin: 2px 0 6px; font-size: 15px; color: #202124; }
+.cloudhead { display: grid; place-items: center; width: 52px; height: 52px; margin: 2px auto 8px; background: #FFF7EF; border-radius: 14px; }
+.cloudhead svg { width: 38px; height: 38px; }
+.cloudsetup h3 { margin: 2px 0 6px; font-size: 15px; color: #202124; text-align: center; }
 .cloudsetup p { font-size: 12.5px; color: #444; line-height: 1.5; margin: 8px 0; }
 .cloudsetup input { width: 100%; padding: 8px 10px; font-size: 13px; border: 1px solid #dadce0; border-radius: 8px; }
 .cloudsetup .hint { font-size: 11px; color: #80868b; margin: 6px 0 0; }
@@ -193,6 +195,7 @@ export class Panel {
           <div class="note" data-el="note"></div>
         </div>
         <div class="cloudsetup" data-el="cloudsetup">
+          <div class="cloudhead">${ROBOT_SVG}</div>
           <h3>Use Cloud (Claude)?</h3>
           <p>Cloud writes higher-quality drafts. To do that, this email is sent to Anthropic using <b>your own API key</b>. Anthropic doesn't train on it by default and, on a zero-retention tier, doesn't store it — but it <b>is</b> processed in plaintext on their servers (a contractual guarantee, not a cryptographic one). The on-device modes (Ollama / Browser) keep everything on your machine.</p>
           <label>Your Anthropic API key</label>

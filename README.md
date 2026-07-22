@@ -1,7 +1,11 @@
-# ✍️ emailito
+<p align="center">
+  <img src="branding/emailito-logo.svg" alt="emailito" width="320" />
+</p>
 
-Privacy-first AI email reply assistant that lives inside Gmail.
-**On-device by default — your email never leaves your machine.**
+<p align="center">
+  Privacy-first AI email reply assistant that lives inside Gmail and Outlook.<br />
+  <strong>On-device by default — your email never leaves your machine.</strong>
+</p>
 
 ## The privacy model (read this)
 
