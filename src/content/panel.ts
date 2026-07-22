@@ -221,7 +221,7 @@ export class Panel {
           <ol class="setupsteps">
             <li>Install it from <b>ollama.com</b>.</li>
             <li>Get a model: <code>ollama pull qwen2.5:7b</code></li>
-            <li>Start it so the extension is allowed:<br /><code>OLLAMA_ORIGINS='*' ollama serve</code></li>
+            <li>Start it so the extension is allowed:<br /><code>OLLAMA_ORIGINS='chrome-extension://*' ollama serve</code></li>
           </ol>
           <p class="hint">The full model list &amp; a connection test are in Settings.</p>
           <div class="cloudactions">

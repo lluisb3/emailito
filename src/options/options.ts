@@ -79,7 +79,7 @@ async function testConnection() {
   if (!res.ok) {
     setStatus(
       'err',
-      "Can't reach Ollama. Make sure it's running AND started with OLLAMA_ORIGINS='*' ollama serve " +
+      "Can't reach Ollama. Make sure it's running AND started with OLLAMA_ORIGINS='chrome-extension://*' ollama serve " +
         '(the extension is blocked without it).',
     )
     return
