@@ -177,7 +177,7 @@ async function generate(instruction: string, tone: Tone, mode: Mode) {
       if (res.code === 'ollama-unreachable' || res.code === 'ollama-forbidden') {
         panel.showOllamaSetup(
           res.code === 'ollama-forbidden'
-            ? "Ollama is running but refused the extension. Restart it with OLLAMA_ORIGINS='*' ollama serve."
+            ? "Ollama is running but refused the extension. Restart it with OLLAMA_ORIGINS='chrome-extension://*' ollama serve."
             : "emailito couldn't reach Ollama on your machine.",
         )
       } else {

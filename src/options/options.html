@@ -35,7 +35,7 @@
         <ol class="steps">
           <li>Install Ollama from <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com</a>.</li>
           <li>Download a model: <code>ollama pull <span data-el="pullName">qwen2.5:7b</span></code></li>
-          <li>Start it so the extension is allowed: <code>OLLAMA_ORIGINS='*' ollama serve</code></li>
+          <li>Start it so the extension is allowed: <code>OLLAMA_ORIGINS='chrome-extension://*' ollama serve</code></li>
         </ol>
         <label class="field">Server URL
           <input type="text" data-el="ollamaUrl" placeholder="http://localhost:11434" />

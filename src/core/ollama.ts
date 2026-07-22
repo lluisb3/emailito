@@ -142,7 +142,7 @@ export async function generateOllama(
     throw new OllamaError(
       'ollama-unreachable',
       `Couldn't reach Ollama at ${base}. Is it running? Start it with "ollama serve" ` +
-        `and allow the extension by launching it as: OLLAMA_ORIGINS='*' ollama serve`,
+        `and allow the extension by launching it as: OLLAMA_ORIGINS='chrome-extension://*' ollama serve`,
     )
   }
 
@@ -150,7 +150,7 @@ export async function generateOllama(
     throw new OllamaError(
       'ollama-forbidden',
       `Ollama refused the request (403). Allow the extension origin by restarting Ollama with ` +
-        `OLLAMA_ORIGINS='*' ollama serve (or set it in the Ollama config).`,
+        `OLLAMA_ORIGINS='chrome-extension://*' ollama serve (or set it in the Ollama config).`,
     )
   }
   if (res.status === 404) {

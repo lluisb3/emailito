@@ -5,6 +5,15 @@ All notable changes to emailito are documented here. Versions follow
 `main`, **patch** for bug-fixes, and **1.0.0** when emailito is published to
 the Chrome Web Store.
 
+## [0.6.2] — 2026-07-22
+
+- **Security hardening (Ollama setup):** the recommended launch command is
+  now `OLLAMA_ORIGINS='chrome-extension://*' ollama serve` instead of
+  `OLLAMA_ORIGINS='*'` — the wildcard let any website's JavaScript call the
+  local Ollama server; the scoped value admits browser extensions only
+  (verified: extension 200, web origins 403). Ollama's defaults reject
+  extensions entirely, so the variable itself is still required.
+
 ## [0.6.1] — 2026-07-22
 
 - **Security hardening:** the "your email never leaves this machine" promise
