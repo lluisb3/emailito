@@ -34,8 +34,24 @@ export default defineManifest({
   ],
   // The on-device engine (WebLLM) runs on WebAssembly, which MV3 blocks unless
   // 'wasm-unsafe-eval' is granted for extension pages (the offscreen document).
+  //
+  // connect-src makes the "your email never leaves this machine" promise
+  // browser-enforced, not just code-reviewed: extension pages (offscreen,
+  // background, options) can only ever reach
+  //   - api.anthropic.com        cloud mode (user's own key, opt-in)
+  //   - huggingface.co + *.hf.co WebLLM weight/config downloads (GET only;
+  //                              *.hf.co covers the regional CDNs, e.g.
+  //                              us.aws.cdn.hf.co, cas-bridge.xethub.hf.co)
+  //   - raw.githubusercontent.com WebLLM's precompiled model runtimes (.wasm)
+  //   - localhost/127.0.0.1      Ollama (any port — the URL is configurable)
+  // Anything else is blocked by Chrome even if code (ours or a dependency's)
+  // tried. Email content only ever flows to the first and last of these, and
+  // only in the mode the user explicitly picked.
   content_security_policy: {
-    extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'",
+    extension_pages:
+      "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; " +
+      "connect-src 'self' https://api.anthropic.com https://huggingface.co https://*.hf.co " +
+      "https://raw.githubusercontent.com http://localhost:* http://127.0.0.1:*",
   },
   background: {
     service_worker: 'src/background.ts',

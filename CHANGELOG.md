@@ -5,6 +5,16 @@ All notable changes to emailito are documented here. Versions follow
 `main`, **patch** for bug-fixes, and **1.0.0** when emailito is published to
 the Chrome Web Store.
 
+## [0.6.1] — 2026-07-22
+
+- **Security hardening:** the "your email never leaves this machine" promise
+  is now enforced by the browser, not just by code review — a `connect-src`
+  CSP on extension pages allowlists only api.anthropic.com (cloud opt-in),
+  the WebLLM weight/runtime hosts (huggingface.co, `*.hf.co`,
+  raw.githubusercontent.com — model downloads only, never email content),
+  and loopback for Ollama. Chrome blocks any other connection, even from a
+  compromised dependency.
+
 ## [0.6.0] — 2026-07-22
 
 - **Fix (Browser mode on Linux):** Chrome's experimental WebGPU on Linux
