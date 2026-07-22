@@ -70,14 +70,21 @@ content script (Gmail DOM only)  ⇄  background service worker (router)
 
 ## Roadmap
 
-- [x] **Outlook** via an Office.js add-in (reuses `core/`) — see [OUTLOOK.md](OUTLOOK.md).
+- [x] **Outlook web** support in the extension (plus an Office.js add-in scaffold — see [OUTLOOK.md](OUTLOOK.md)).
+- [x] Token streaming into the panel for faster perceived responses.
+- [x] Per-contact tone memory (stored locally).
 - [ ] Harden Gmail DOM reading with [InboxSDK](https://www.inboxsdk.com/).
-- [ ] Token streaming into the panel for faster perceived responses.
 - [ ] "Max Trust" cloud tier: open-weight model in a confidential-computing
       (TEE) enclave with remote attestation, à la Apple Private Cloud Compute.
-- [ ] Whole-thread summarization; per-contact tone memory (stored locally).
+- [ ] Whole-thread summarization.
+
+## Versioning
+
+Semver pre-1.0: **minor** per feature merged to `main`, **patch** per
+bug-fix, **1.0.0** at Chrome Web Store publish. Release history lives in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Status
 
-MVP scaffold: Gmail, on-device default + BYO-key cloud opt-in. Builds and
-typechecks. Not yet published to any store.
+Working on Gmail + Outlook web with all four engines, streaming, and full
+branding. Builds and typechecks. Not yet published to any store.
