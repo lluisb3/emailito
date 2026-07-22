@@ -5,6 +5,18 @@ All notable changes to emailito are documented here. Versions follow
 `main`, **patch** for bug-fixes, and **1.0.0** when emailito is published to
 the Chrome Web Store.
 
+## [0.6.0] — 2026-07-22
+
+- **Fix (Browser mode on Linux):** Chrome's experimental WebGPU on Linux
+  exposes a GPU adapter without `shader-f16`, so every q4f16 model failed
+  shader compilation ("Invalid ShaderModule … index_kernel") *after*
+  downloading the full weights. The on-device engine now detects missing f16
+  support and transparently loads the q4f32 build of the same model (no f16
+  shaders; slightly larger download and VRAM).
+- **Stronger on-device models:** the settings dropdown gains Qwen 2.5 7B
+  (same family as the Ollama default) and Llama 3.1 8B — both ~6 GB VRAM —
+  and every model label now shows its approximate VRAM need.
+
 ## [0.5.2] — 2026-07-22
 
 Security + correctness hardening from a full code & security review.
