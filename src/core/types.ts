@@ -67,9 +67,11 @@ export const DEFAULT_SETTINGS: Settings = {
   // ~1GB, runs on modest GPUs; good enough for short replies. Configurable.
   localModel: 'Llama-3.2-1B-Instruct-q4f16_1-MLC',
   ollamaUrl: 'http://localhost:11434',
-  // A non-reasoning instruct model: answers directly and fast. Reasoning models
-  // like qwen3 either think for a long time or leak reasoning into the draft.
-  ollamaModel: 'llama3.2:3b',
+  // A non-reasoning instruct model: answers directly and fast (reasoning models
+  // like qwen3 either think for a long time or leak reasoning into the draft).
+  // qwen2.5:7b fits in ~6GB VRAM and clearly out-drafts the 3B; users on low RAM
+  // or no GPU can drop to llama3.2:3b in settings (see the model table there).
+  ollamaModel: 'qwen2.5:7b',
   tone: 'professional',
   userName: '',
   signature: '',

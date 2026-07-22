@@ -7,7 +7,7 @@
 // duration of one request and is dropped when the Port closes. No logging of
 // bodies, no storage, no analytics.
 
-import { PORT_NAME, type GenerateMessage, type OffscreenMessage, type PortResponse } from './core/messages'
+import { PORT_NAME, type ErrorCode, type GenerateMessage, type OffscreenMessage, type PortResponse } from './core/messages'
 import { getSettings } from './core/settings'
 import { buildSystemPrompt, buildUserPrompt, sanitizeDraft } from './core/prompt'
 import { generateCloud } from './core/cloud'
@@ -116,7 +116,12 @@ chrome.runtime.onConnect.addListener((port) => {
         user,
       })
     } catch (err) {
-      post({ type: 'ERROR', message: err instanceof Error ? err.message : String(err) })
+      const code = (err as { code?: ErrorCode })?.code
+      post({
+        type: 'ERROR',
+        message: err instanceof Error ? err.message : String(err),
+        ...(code ? { code } : {}),
+      })
     }
   })
 })

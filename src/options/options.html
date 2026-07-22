@@ -31,13 +31,50 @@
 
       <section class="card">
         <h2>Ollama (recommended on-device for Linux + GPU)</h2>
-        <p class="hint">Runs models on your own GPU, fully private (localhost). Install from ollama.com, then <code>ollama pull llama3.2</code>. Launch it so the extension is allowed: <code>OLLAMA_ORIGINS='*' ollama serve</code>.</p>
+        <p class="hint">Runs models on your own GPU, fully private (localhost). <b>Set up in 3 steps:</b></p>
+        <ol class="steps">
+          <li>Install Ollama from <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com</a>.</li>
+          <li>Download a model: <code>ollama pull <span data-el="pullName">qwen2.5:7b</span></code></li>
+          <li>Start it so the extension is allowed: <code>OLLAMA_ORIGINS='*' ollama serve</code></li>
+        </ol>
         <label class="field">Server URL
           <input type="text" data-el="ollamaUrl" placeholder="http://localhost:11434" />
         </label>
-        <label class="field">Model tag
-          <input type="text" data-el="ollamaModel" placeholder="llama3.2" />
+        <label class="field">
+          <span class="labelrow">Model
+            <button type="button" class="infobtn" data-el="modelInfoBtn" aria-expanded="false">ⓘ Which model?</button>
+          </span>
+          <select data-el="ollamaModel">
+            <option value="qwen2.5:7b">qwen2.5:7b — recommended (~6 GB VRAM)</option>
+            <option value="llama3.2:3b">llama3.2:3b — lightest, low RAM / no GPU</option>
+            <option value="gemma2:9b">gemma2:9b — very good (~7 GB VRAM)</option>
+            <option value="qwen2.5:14b">qwen2.5:14b — excellent (~10–12 GB VRAM)</option>
+            <option value="qwen2.5:32b">qwen2.5:32b — top quality (~20–24 GB VRAM)</option>
+            <option value="__custom__">Custom…</option>
+          </select>
         </label>
+        <input type="text" data-el="ollamaModelCustom" class="hidden" placeholder="e.g. mistral-nemo:12b" />
+
+        <div class="modeltable hidden" data-el="modelTable">
+          <table>
+            <thead>
+              <tr><th>Model</th><th>Disk</th><th>VRAM*</th><th>Quality for email</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>qwen2.5:7b</code> ★</td><td>~4.7 GB</td><td>~6 GB</td><td>Great — the sweet spot (default)</td></tr>
+              <tr><td><code>llama3.2:3b</code></td><td>~2 GB</td><td>~3–4 GB</td><td>Good &amp; fastest; fine on CPU / low RAM</td></tr>
+              <tr><td><code>gemma2:9b</code></td><td>~5.5 GB</td><td>~7 GB</td><td>Very good, natural tone</td></tr>
+              <tr><td><code>qwen2.5:14b</code></td><td>~9 GB</td><td>~10–12 GB</td><td>Excellent</td></tr>
+              <tr><td><code>qwen2.5:32b</code></td><td>~20 GB</td><td>~20–24 GB</td><td>Top, close to cloud</td></tr>
+            </tbody>
+          </table>
+          <p class="hint">Disk = one-time download · <b>VRAM</b> = GPU memory to run it smoothly. No dedicated GPU? Ollama still runs on CPU + RAM (16 GB handles 3B, 32 GB an 8B) — just slower. RAM lets a model load; VRAM makes it fast.</p>
+        </div>
+
+        <div class="testrow">
+          <button type="button" data-el="ollamaTest">Test connection</button>
+          <span class="teststatus" data-el="ollamaStatus"></span>
+        </div>
       </section>
 
       <section class="card">

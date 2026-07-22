@@ -9,6 +9,16 @@ import type { DraftRequest, Mode } from './types'
 
 export const PORT_NAME = 'emailito'
 
+/**
+ * Machine-readable failure reasons the UI can act on (e.g. show the Ollama
+ * setup card instead of raw error text). Absent for generic errors.
+ */
+export type ErrorCode =
+  | 'ollama-unreachable' // server down, or blocked by CORS (no OLLAMA_ORIGINS)
+  | 'ollama-forbidden' // reachable but refused the extension origin
+  | 'ollama-memory' // model too large for available RAM/VRAM
+  | 'ollama-notfound' // model tag isn't pulled
+
 /** content -> background (over the Port) */
 export interface GenerateMessage {
   type: 'GENERATE'
@@ -22,7 +32,7 @@ export type PortResponse =
   | { type: 'STATUS'; text: string; progress?: number }
   | { type: 'CHUNK'; text: string } // incremental delta appended to the draft
   | { type: 'DONE'; text: string } // final, authoritative full text
-  | { type: 'ERROR'; message: string }
+  | { type: 'ERROR'; message: string; code?: ErrorCode }
 
 // --- background <-> offscreen (runtime messages, correlated by requestId) ---
 
