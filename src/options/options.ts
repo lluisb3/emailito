@@ -1,5 +1,5 @@
 import { getSettings, saveSettings } from '../core/settings'
-import { pingOllama } from '../core/ollama'
+import { isLoopbackUrl, pingOllama } from '../core/ollama'
 import type { Settings, Tone } from '../core/types'
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T
@@ -70,6 +70,10 @@ function setStatus(cls: 'ok' | 'warn' | 'err', text: string) {
 async function testConnection() {
   const url = $<HTMLInputElement>('[data-el="ollamaUrl"]').value.trim() || 'http://localhost:11434'
   const model = currentModel() || 'qwen2.5:7b'
+  if (!isLoopbackUrl(url)) {
+    setStatus('err', "Only a local Ollama (localhost / 127.0.0.1) is supported — remote/LAN servers aren't reachable yet.")
+    return
+  }
   setStatus('warn', 'Checking…')
   const res = await pingOllama(url)
   if (!res.ok) {

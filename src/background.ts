@@ -8,7 +8,7 @@
 // bodies, no storage, no analytics.
 
 import { PORT_NAME, type ErrorCode, type GenerateMessage, type OffscreenMessage, type PortResponse } from './core/messages'
-import { getSettings } from './core/settings'
+import { getSettings, migrateOllamaDefaultOnUpdate } from './core/settings'
 import { buildSystemPrompt, buildUserPrompt, sanitizeDraft } from './core/prompt'
 import { generateCloud } from './core/cloud'
 import { generateOllama } from './core/ollama'
@@ -151,9 +151,11 @@ chrome.runtime.onConnect.addListener((port) => {
   })
 })
 
-// Open the options page on install so the user sees the privacy model up front.
+// Open the options page on install so the user sees the privacy model up front;
+// on update, preserve an existing user's effective Ollama model.
 chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason === 'install') chrome.runtime.openOptionsPage()
+  else if (details.reason === 'update') void migrateOllamaDefaultOnUpdate()
 })
 
 // Content scripts can't open the options page directly; relay the request —

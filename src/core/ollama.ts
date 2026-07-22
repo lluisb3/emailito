@@ -14,6 +14,20 @@ export interface OllamaResult {
   text: string
 }
 
+/**
+ * emailito only holds host permissions for loopback, so any non-localhost Ollama
+ * URL is blocked by the browser and would otherwise be misreported as "Ollama
+ * isn't running". Remote/LAN servers aren't supported yet.
+ */
+export function isLoopbackUrl(url: string): boolean {
+  try {
+    const h = new URL(url).hostname.replace(/^\[|\]$/g, '')
+    return h === 'localhost' || h === '127.0.0.1' || h === '::1'
+  } catch {
+    return false
+  }
+}
+
 /** An Ollama failure with a machine-readable code so the UI can react. */
 export class OllamaError extends Error {
   code: ErrorCode
@@ -78,6 +92,15 @@ export async function generateOllama(
   onStatus?: (text: string) => void,
 ): Promise<OllamaResult> {
   const base = opts.baseUrl.replace(/\/+$/, '')
+
+  // Plain error (no 'unreachable' code, so the panel shows it inline rather than
+  // the "start Ollama" setup card, which wouldn't help here).
+  if (!isLoopbackUrl(base)) {
+    throw new Error(
+      `emailito can only reach Ollama running on this machine (localhost). ` +
+        `Remote/LAN servers like ${base} aren't supported yet — change the Server URL in settings.`,
+    )
+  }
 
   // Probe whether the model is already resident in memory. If not, the /api/chat
   // call below has to load it into the GPU first (~10s), so show an honest status
