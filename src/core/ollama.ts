@@ -13,6 +13,38 @@ export interface OllamaResult {
   text: string
 }
 
+/** Result of a lightweight reachability probe for the settings page. */
+export type OllamaPing =
+  | { ok: true; models: string[] }
+  | { ok: false; reason: 'unreachable' | 'forbidden'; detail?: string }
+
+/**
+ * Probe the Ollama server for the settings "Test connection" button.
+ * Lists installed models via /api/tags so the UI can confirm the chosen model
+ * is actually pulled. A blocked cross-origin request (Ollama started without
+ * OLLAMA_ORIGINS) surfaces to the browser as a network failure, so a failed
+ * fetch can mean either "not running" or "running but not allowing the
+ * extension" — the caller shows a hint covering both.
+ */
+export async function pingOllama(baseUrl: string): Promise<OllamaPing> {
+  const base = baseUrl.replace(/\/+$/, '')
+  let res: Response
+  try {
+    res = await fetch(`${base}/api/tags`)
+  } catch {
+    return { ok: false, reason: 'unreachable' }
+  }
+  if (res.status === 403) return { ok: false, reason: 'forbidden' }
+  if (!res.ok) return { ok: false, reason: 'unreachable', detail: `HTTP ${res.status}` }
+  try {
+    const data = (await res.json()) as { models?: Array<{ name?: string; model?: string }> }
+    const models = (data.models ?? []).map((m) => m.name || m.model || '').filter(Boolean)
+    return { ok: true, models }
+  } catch {
+    return { ok: true, models: [] }
+  }
+}
+
 export async function generateOllama(
   opts: { baseUrl: string; model: string; system: string; user: string; signal?: AbortSignal },
   onDelta?: (text: string) => void,
