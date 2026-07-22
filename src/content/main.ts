@@ -8,7 +8,6 @@ import type { MailAdapter } from './adapter'
 import { gmailAdapter } from './gmail-dom'
 import { outlookAdapter } from './outlook-dom'
 import type { Mode, ResolvedMode, Tone } from '../core/types'
-import { getRememberedTone, rememberTone } from '../core/tone-memory'
 import { hasUsableWebGPU } from './capability'
 import { Panel } from './panel'
 
@@ -45,7 +44,6 @@ const panel = new Panel({
     panel.setStatus('Copied to clipboard ✓')
   },
   onOpenSettings: () => chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS' }),
-  onOpened: () => void applyToneForCurrentContact(),
   onCloudSetupSubmit: (key) => {
     if (!key) {
       panel.setStatus('Enter your Anthropic key, or choose an on-device mode.', true)
@@ -68,28 +66,9 @@ const panel = new Panel({
   },
 })
 
-// Set the tone dropdown for whoever we're replying to now: the saved tone if we
-// have one, otherwise the default — so switching contacts always reflects THAT
-// contact, not the last tone used with anyone.
-async function applyToneForCurrentContact() {
-  const settings = await getSettings()
-  const remembered = await getRememberedTone(adapter.getContact())
-  panel.setTone(remembered ?? settings.tone)
-  if (remembered) panel.setStatus(`Using your saved tone for this contact: ${remembered}`)
-}
-
-// Re-apply when the user opens a different email (SPA URL change), even if the
-// panel stayed open. Gmail changes the hash; Outlook changes the path.
-let lastUrl = location.href
-setInterval(() => {
-  if (location.href === lastUrl) return
-  lastUrl = location.href
-  setTimeout(() => {
-    if (adapter.hasOpenThread()) void applyToneForCurrentContact()
-  }, 600)
-}, 1000)
-
-// Initialise panel mode/tone from saved settings, and keep in sync.
+// Initialise panel mode/tone from saved settings, and keep in sync. The tone is
+// the user's default; they pick per-reply in the panel. emailito deliberately
+// does NOT remember who you reply to or persist any per-contact state.
 void getSettings().then((s) => {
   panel.setMode(s.mode)
   panel.setTone(s.tone)
@@ -111,8 +90,6 @@ async function generate(instruction: string, tone: Tone, mode: Mode) {
   }
 
   lastArgs = { instruction, tone, mode }
-  // Remember this tone for this contact so it's pre-selected next time.
-  void rememberTone(adapter.getContact(), tone)
   panel.setGenerating(true)
   panel.resetOutput()
 
