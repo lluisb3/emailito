@@ -87,7 +87,11 @@ export async function generateOllama(
     if (ps.ok) {
       const data = (await ps.json()) as { models?: Array<{ name?: string; model?: string }> }
       const loaded = (data.models ?? []).some((m) => m.name === opts.model || m.model === opts.model)
-      onStatus?.(loaded ? 'Writing your reply…' : 'Loading model into your GPU (first run, ~10s)…')
+      onStatus?.(
+        loaded
+          ? 'Writing your reply…'
+          : `Loading ${opts.model} into memory — small models take seconds, big ones a few minutes (first run only)…`,
+      )
     }
   } catch {
     /* probe is best-effort; ignore */
