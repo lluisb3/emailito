@@ -41,7 +41,12 @@ function hasOpenThread(): boolean {
 function getSubject(): string {
   // The subject lives in an element whose id ends in "_SUBJECT" (verified in the
   // live OWA DOM); fall back to the reading-pane heading.
-  const el = firstMatch(['[id$="_SUBJECT"]', 'div[role="main"] [role="heading"]', 'span[role="heading"]'])
+  const el = firstMatch([
+    '[id$="_SUBJECT"]',
+    'div[role="main"] [role="heading"]',
+    'div[aria-label="Reading Pane"] [role="heading"]',
+    'span[role="heading"]',
+  ])
   return el?.textContent?.trim() ?? ''
 }
 
@@ -50,9 +55,18 @@ function getThread(): ThreadMessage[] {
   for (const body of messageBodies()) {
     const text = body.innerText?.trim()
     if (!text) continue
-    // Look for a sender near this message (an email-looking element in its header).
+    // Look for a sender in this message's HEADER, not its body: an HTML email can
+    // embed <span title="boss@corp.com"> in its content to spoof the From line
+    // (which also feeds the prompt). Skip any candidate inside the rendered body.
     const container = body.closest('[role="listitem"], article, div[aria-label]') ?? body.parentElement
-    const senderEl = container?.querySelector<HTMLElement>('span[title*="@"], span[aria-label*="@"]')
+    const candidates = container?.querySelectorAll<HTMLElement>('span[title*="@"], span[aria-label*="@"]') ?? []
+    let senderEl: HTMLElement | null = null
+    for (const el of candidates) {
+      if (!body.contains(el)) {
+        senderEl = el
+        break
+      }
+    }
     const from = senderEl?.getAttribute('title') || senderEl?.textContent?.trim() || undefined
     messages.push({ from, text })
   }
