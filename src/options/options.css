@@ -38,3 +38,29 @@ textarea { resize: vertical; }
   background: #EF6417; border: none; border-radius: 9px; cursor: pointer;
 }
 .saved { color: #188038; font-size: 13px; font-weight: 600; }
+
+.hidden { display: none !important; }
+.steps { margin: 8px 0 14px; padding-left: 20px; font-size: 12.5px; color: #444; line-height: 1.9; }
+.steps code { background: #f1f3f4; padding: 1px 5px; border-radius: 5px; font-size: 12px; }
+.labelrow { display: flex; align-items: center; justify-content: space-between; }
+.infobtn {
+  border: 1px solid #f0c9ac; background: #FFF7EF; color: #B5490F; font-weight: 600;
+  font-size: 11.5px; padding: 3px 9px; border-radius: 999px; cursor: pointer;
+}
+.infobtn:hover { background: #FDE7D6; }
+.modeltable { margin: 0 0 14px; }
+.modeltable table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.modeltable th, .modeltable td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eee; }
+.modeltable th { color: #5f6368; font-weight: 600; border-bottom: 2px solid #e6e6ee; }
+.modeltable code { background: #f1f3f4; padding: 1px 4px; border-radius: 4px; }
+.modeltable .hint { margin-top: 8px; }
+.testrow { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.testrow button {
+  padding: 8px 16px; font-size: 13px; font-weight: 600; color: #B5490F;
+  background: #FFF7EF; border: 1px solid #f0c9ac; border-radius: 9px; cursor: pointer;
+}
+.testrow button:hover { background: #FDE7D6; }
+.teststatus { font-size: 12.5px; font-weight: 600; }
+.teststatus.ok { color: #188038; }
+.teststatus.warn { color: #b06000; }
+.teststatus.err { color: #c5221f; }

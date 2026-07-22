@@ -69,7 +69,9 @@ textarea { resize: vertical; min-height: 54px; }
 .cloudsetup .hint { font-size: 11px; color: #80868b; margin: 6px 0 0; }
 .cloudactions { display: flex; gap: 8px; margin-top: 14px; }
 .cloudactions button { flex: 1; padding: 9px; font-size: 12.5px; font-weight: 600; border-radius: 8px; cursor: pointer; border: 1px solid #dadce0; background: #f8f9fa; color: #3c4043; }
-.cloudactions .primary { border: none; }
+.cloudactions .primary { border: none; background: #EF6417; color: #fff; }
+.setupsteps { margin: 10px 0; padding-left: 20px; font-size: 12px; color: #444; line-height: 1.9; }
+.setupsteps code { background: #f1f3f4; padding: 1px 5px; border-radius: 5px; font-size: 11.5px; }
 `
 
 export interface GenerateArgs {
@@ -88,6 +90,8 @@ export interface PanelCallbacks {
   onCloudSetupSubmit?: (apiKey: string) => void
   /** First-run cloud setup: user chose to stay on-device. */
   onCloudSetupCancel?: () => void
+  /** Ollama setup card: user started the server and wants to try again. */
+  onOllamaRetry?: () => void
   onInsert: (text: string) => void
   onCopy: (text: string) => void
   onOpenSettings: () => void
@@ -126,6 +130,8 @@ export class Panel {
   private controlsEl!: HTMLElement
   private cloudSetupEl!: HTMLElement
   private cloudKeyInput!: HTMLInputElement
+  private ollamaSetupEl!: HTMLElement
+  private ollamaReasonEl!: HTMLElement
 
   constructor(private cb: PanelCallbacks) {
     const host = document.createElement('div')
@@ -206,6 +212,21 @@ export class Panel {
             <button class="primary" data-act="cloudsave">Save &amp; use Cloud</button>
           </div>
         </div>
+        <div class="cloudsetup" data-el="ollamasetup">
+          <div class="cloudhead">${ROBOT_SVG}</div>
+          <h3>Turn on Ollama to draft on-device</h3>
+          <p data-el="ollamareason">emailito couldn't reach Ollama on your machine.</p>
+          <ol class="setupsteps">
+            <li>Install it from <b>ollama.com</b>.</li>
+            <li>Get a model: <code>ollama pull qwen2.5:7b</code></li>
+            <li>Start it so the extension is allowed:<br /><code>OLLAMA_ORIGINS='*' ollama serve</code></li>
+          </ol>
+          <p class="hint">The full model list &amp; a connection test are in Settings.</p>
+          <div class="cloudactions">
+            <button data-act="ollamasettings">Open settings</button>
+            <button class="primary" data-act="ollamaretry">I've started it — retry</button>
+          </div>
+        </div>
       </div>`
     this.root.appendChild(panel)
     this.panelEl = panel
@@ -222,6 +243,8 @@ export class Panel {
     this.controlsEl = $('[data-el="controls"]')
     this.cloudSetupEl = $('[data-el="cloudsetup"]')
     this.cloudKeyInput = $('[data-el="cloudkey"]')
+    this.ollamaSetupEl = $('[data-el="ollamasetup"]')
+    this.ollamaReasonEl = $('[data-el="ollamareason"]')
     this.modeBtns.auto = $('[data-mode="auto"]')
     this.modeBtns.local = $('[data-mode="local"]')
     this.modeBtns.ollama = $('[data-mode="ollama"]')
@@ -243,6 +266,8 @@ export class Panel {
     ;(panel.querySelector('[data-act="cloudsave"]') as HTMLButtonElement).onclick = () =>
       this.cb.onCloudSetupSubmit?.(this.cloudKeyInput.value.trim())
     ;(panel.querySelector('[data-act="cloudcancel"]') as HTMLButtonElement).onclick = () => this.cb.onCloudSetupCancel?.()
+    ;(panel.querySelector('[data-act="ollamaretry"]') as HTMLButtonElement).onclick = () => this.cb.onOllamaRetry?.()
+    ;(panel.querySelector('[data-act="ollamasettings"]') as HTMLButtonElement).onclick = () => this.cb.onOpenSettings()
 
     this.genBtn.onclick = () => {
       if (this.generating) {
@@ -338,6 +363,19 @@ export class Panel {
 
   hideCloudSetup() {
     this.cloudSetupEl.style.display = 'none'
+    this.controlsEl.style.display = 'block'
+  }
+
+  /** Show the Ollama setup card (server unreachable) instead of a raw error. */
+  showOllamaSetup(reason?: string) {
+    if (reason) this.ollamaReasonEl.textContent = reason
+    this.controlsEl.style.display = 'none'
+    this.cloudSetupEl.style.display = 'none'
+    this.ollamaSetupEl.style.display = 'block'
+  }
+
+  hideOllamaSetup() {
+    this.ollamaSetupEl.style.display = 'none'
     this.controlsEl.style.display = 'block'
   }
 }

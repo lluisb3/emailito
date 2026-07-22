@@ -8,9 +8,68 @@
 // to allow the extension origin (OLLAMA_ORIGINS) — see the error hints below.
 
 import { readLines } from './stream'
+import type { ErrorCode } from './messages'
 
 export interface OllamaResult {
   text: string
+}
+
+/** An Ollama failure with a machine-readable code so the UI can react. */
+export class OllamaError extends Error {
+  code: ErrorCode
+  constructor(code: ErrorCode, message: string) {
+    super(message)
+    this.name = 'OllamaError'
+    this.code = code
+  }
+}
+
+/**
+ * Detect an out-of-memory / model-too-large failure from an Ollama error string.
+ * Ollama phrases these as "requires more system memory…", CUDA OOM, or malloc
+ * failures depending on CPU vs GPU.
+ */
+function isMemoryError(s: string): boolean {
+  return /more (system )?memory|out of memory|not enough memory|failed to allocate|cudamalloc|vram/i.test(s)
+}
+
+function memoryMessage(model: string): string {
+  return (
+    `"${model}" needs more memory than this machine has free. ` +
+    `Pick a lighter model in emailito settings — e.g. qwen2.5:7b (~6 GB) or llama3.2:3b (~3 GB).`
+  )
+}
+
+/** Result of a lightweight reachability probe for the settings page. */
+export type OllamaPing =
+  | { ok: true; models: string[] }
+  | { ok: false; reason: 'unreachable' | 'forbidden'; detail?: string }
+
+/**
+ * Probe the Ollama server for the settings "Test connection" button.
+ * Lists installed models via /api/tags so the UI can confirm the chosen model
+ * is actually pulled. A blocked cross-origin request (Ollama started without
+ * OLLAMA_ORIGINS) surfaces to the browser as a network failure, so a failed
+ * fetch can mean either "not running" or "running but not allowing the
+ * extension" — the caller shows a hint covering both.
+ */
+export async function pingOllama(baseUrl: string): Promise<OllamaPing> {
+  const base = baseUrl.replace(/\/+$/, '')
+  let res: Response
+  try {
+    res = await fetch(`${base}/api/tags`)
+  } catch {
+    return { ok: false, reason: 'unreachable' }
+  }
+  if (res.status === 403) return { ok: false, reason: 'forbidden' }
+  if (!res.ok) return { ok: false, reason: 'unreachable', detail: `HTTP ${res.status}` }
+  try {
+    const data = (await res.json()) as { models?: Array<{ name?: string; model?: string }> }
+    const models = (data.models ?? []).map((m) => m.name || m.model || '').filter(Boolean)
+    return { ok: true, models }
+  } catch {
+    return { ok: true, models: [] }
+  }
 }
 
 export async function generateOllama(
@@ -53,25 +112,29 @@ export async function generateOllama(
       signal: opts.signal,
     })
   } catch {
-    throw new Error(
+    throw new OllamaError(
+      'ollama-unreachable',
       `Couldn't reach Ollama at ${base}. Is it running? Start it with "ollama serve" ` +
         `and allow the extension by launching it as: OLLAMA_ORIGINS='*' ollama serve`,
     )
   }
 
   if (res.status === 403) {
-    throw new Error(
+    throw new OllamaError(
+      'ollama-forbidden',
       `Ollama refused the request (403). Allow the extension origin by restarting Ollama with ` +
         `OLLAMA_ORIGINS='*' ollama serve (or set it in the Ollama config).`,
     )
   }
   if (res.status === 404) {
-    throw new Error(
+    throw new OllamaError(
+      'ollama-notfound',
       `Model "${opts.model}" isn't installed in Ollama. Run: ollama pull ${opts.model}`,
     )
   }
   if (!res.ok) {
     const body = await res.text().catch(() => '')
+    if (isMemoryError(body)) throw new OllamaError('ollama-memory', memoryMessage(opts.model))
     throw new Error(`Ollama error (${res.status}): ${body || res.statusText}`)
   }
 
@@ -90,7 +153,10 @@ export async function generateOllama(
     } catch {
       continue
     }
-    if (obj.error) throw new Error(`Ollama error: ${obj.error}`)
+    if (obj.error) {
+      if (isMemoryError(obj.error)) throw new OllamaError('ollama-memory', memoryMessage(opts.model))
+      throw new Error(`Ollama error: ${obj.error}`)
+    }
     const piece = obj.message?.content
     if (!piece) {
       // Reasoning models stream their thinking in a separate field before any
