@@ -24,11 +24,18 @@ export default defineManifest({
   },
   // storage: save settings (mode, tone, signature, BYO key) locally.
   // offscreen: run the on-device model in an isolated document with WebGPU.
-  permissions: ['storage', 'offscreen'],
+  // scripting: lets the background inject InboxSDK's pageWorld.js into Gmail
+  //   (MAIN world) — required by the hardened Gmail reader. Gmail only.
+  permissions: ['storage', 'offscreen', 'scripting'],
   // anthropic.com for cloud mode (user's key); localhost for the Ollama on-device
-  // engine. Both are only contacted when the user picks that mode.
+  // engine. Both are only contacted when the user picks that mode. mail.google.com
+  // is needed by chrome.scripting for the InboxSDK injection above — it grants
+  // access to a page the content script already runs on, nothing new. Deliberately
+  // ABSENT: api.inboxsdk.com — InboxSDK's telemetry is disabled in code
+  // (gmail-inboxsdk.ts) and never granted a host permission here.
   host_permissions: [
     'https://api.anthropic.com/*',
+    'https://mail.google.com/*',
     'http://localhost/*',
     'http://127.0.0.1/*',
   ],
