@@ -69,8 +69,12 @@ chrome.runtime.onConnect.addListener((port) => {
     try {
       const settings = await getSettings()
       const mode = msg.mode ?? settings.mode
-      const system = buildSystemPrompt({ userName: settings.userName, signature: settings.signature })
+      const task = msg.request.task
+      const system = buildSystemPrompt({ task, userName: settings.userName, signature: settings.signature })
       const user = buildUserPrompt(msg.request)
+      // sanitizeDraft is reply-specific placeholder surgery ([Your Name] etc.);
+      // summaries may legitimately contain bracketed text, leave them alone.
+      const finalize = (text: string) => (task === 'summary' ? text.trim() : sanitizeDraft(text, settings.userName))
 
       // Abort the in-flight request when the content script disconnects the port
       // (the Stop button, or the panel closing).
@@ -83,7 +87,7 @@ chrome.runtime.onConnect.addListener((port) => {
           { apiKey: settings.anthropicKey, model: settings.cloudModel, system, user, signal: controller.signal },
           (d) => post({ type: 'CHUNK', text: d }),
         )
-        post({ type: 'DONE', text: sanitizeDraft(text, settings.userName), truncated })
+        post({ type: 'DONE', text: finalize(text), truncated })
         return
       }
 
@@ -94,7 +98,7 @@ chrome.runtime.onConnect.addListener((port) => {
           (d) => post({ type: 'CHUNK', text: d }),
           (s) => post({ type: 'STATUS', text: s }),
         )
-        post({ type: 'DONE', text: sanitizeDraft(text, settings.userName) })
+        post({ type: 'DONE', text: finalize(text) })
         return
       }
 
@@ -113,7 +117,7 @@ chrome.runtime.onConnect.addListener((port) => {
         if (m.type === 'LOCAL_STATUS') post({ type: 'STATUS', text: m.text, progress: m.progress })
         else if (m.type === 'LOCAL_CHUNK') post({ type: 'CHUNK', text: m.text })
         else if (m.type === 'LOCAL_DONE') {
-          post({ type: 'DONE', text: sanitizeDraft(m.text, settings.userName), truncated: m.truncated })
+          post({ type: 'DONE', text: finalize(m.text), truncated: m.truncated })
           chrome.runtime.onMessage.removeListener(relay)
         } else if (m.type === 'LOCAL_ERROR') {
           post({ type: 'ERROR', message: m.message })

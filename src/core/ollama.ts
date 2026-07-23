@@ -130,7 +130,9 @@ export async function generateOllama(
         stream: true,
         // Keep the model resident for 30 min so repeat replies skip the cold load.
         keep_alive: '30m',
-        options: { temperature: 0.6 },
+        // num_ctx: Ollama's default context (2-4k tokens) silently clips long
+        // prompts; 8k fits the capped thread (see prompt.ts capThread) + output.
+        options: { temperature: 0.6, num_ctx: 8192 },
         messages: [
           { role: 'system', content: opts.system },
           { role: 'user', content: opts.user },

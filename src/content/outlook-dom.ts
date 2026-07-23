@@ -97,5 +97,7 @@ export const outlookAdapter: MailAdapter = {
   hasOpenThread,
   getSubject,
   getThread,
+  // Outlook adapter can't load collapsed messages; visible ones only.
+  getFullThread: async () => getThread(),
   insertIntoCompose,
 }
