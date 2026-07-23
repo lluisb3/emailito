@@ -17,7 +17,8 @@ import { gmailAdapter as legacy } from './gmail-dom'
 
 // Registered InboxSDK app id (free, identifies the extension to the SDK only —
 // no account, no data association; telemetry is disabled below regardless).
-const APP_ID = 'emailito'
+// Not a secret: it ships in the bundle and carries no privileges.
+const APP_ID = 'sdk_emailito_1e35e9d664'
 
 let thread: ThreadView | null = null
 let compose: ComposeView | null = null
