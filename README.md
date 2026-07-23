@@ -77,7 +77,8 @@ content script (Gmail DOM only)  ⇄  background service worker (router)
       (telemetry disabled; legacy selectors kept as automatic fallback).
 - [ ] "Max Trust" cloud tier: open-weight model in a confidential-computing
       (TEE) enclave with remote attestation, à la Apple Private Cloud Compute.
-- [ ] Whole-thread summarization.
+- [x] Whole-thread summarization (on-device by default — the private
+      alternative to Gmail's cloud AI overview).
 
 ## Versioning
 

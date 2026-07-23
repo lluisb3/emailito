@@ -70,5 +70,7 @@ export const gmailAdapter: MailAdapter = {
   hasOpenThread,
   getSubject,
   getThread,
+  // Selector-based adapter can't load collapsed messages; visible ones only.
+  getFullThread: async () => getThread(),
   insertIntoCompose,
 }

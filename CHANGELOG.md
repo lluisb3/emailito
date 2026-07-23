@@ -5,6 +5,22 @@ All notable changes to emailito are documented here. Versions follow
 `main`, **patch** for bug-fixes, and **1.0.0** when emailito is published to
 the Chrome Web Store.
 
+## [0.8.0] — 2026-07-23
+
+- **Whole-thread summarization:** a "Summarize thread" button in the panel
+  produces an overview + key points + action items for the open conversation,
+  through the same engines as drafting (on-device by default, BYO-key cloud
+  opt-in) — the private alternative to Gmail's cloud AI overview. Summarizing
+  loads the *complete* thread first: collapsed and hidden messages are expanded
+  via Gmail's own "Expand all" control (the thread visibly expands — harmless),
+  since InboxSDK offers no programmatic expansion.
+- **Better reply context:** reply drafting now includes any loaded-but-collapsed
+  messages (previously only expanded ones), with no UI side effects.
+- **Long-thread safety:** thread text is capped (~24k chars, oldest messages
+  dropped with an explicit marker) and the Ollama engine now requests an 8k
+  context (`num_ctx`) — Ollama's small default was silently clipping long
+  prompts.
+
 ## [0.7.0] — 2026-07-23
 
 - **Hardened Gmail reading (InboxSDK):** the Gmail adapter now reads threads

@@ -100,6 +100,7 @@ async function generate() {
 
   const system = buildSystemPrompt({ userName: settings.userName, signature: settings.signature })
   const user = buildUserPrompt({
+    task: 'reply',
     subject: msg.subject,
     thread: [{ from: msg.from, text: msg.body }],
     instruction: ($('[data-el="instruction"]') as HTMLTextAreaElement).value,
