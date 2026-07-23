@@ -2,7 +2,7 @@
 // inside a Shadow DOM so Gmail's styles and ours never collide. Pure UI — it
 // calls back into the caller for "generate" and "insert".
 
-import type { Mode, Tone } from '../core/types'
+import type { Mode, Task, Tone } from '../core/types'
 
 const TONES: Tone[] = ['professional', 'friendly', 'concise', 'warm', 'formal', 'direct']
 
@@ -49,6 +49,8 @@ textarea { resize: vertical; min-height: 54px; }
 .primary { width: 100%; margin-top: 12px; padding: 10px; font-size: 14px; font-weight: 600; color: #fff; background: #EF6417; border: none; border-radius: 8px; cursor: pointer; }
 .primary:disabled { background: #F3B183; cursor: default; }
 .primary.stop { background: #c5221f; }
+.secondary { width: 100%; margin-top: 8px; padding: 9px; font-size: 13px; font-weight: 600; border: 1px solid #dadce0; border-radius: 8px; background: #f8f9fa; color: #3c4043; cursor: pointer; }
+.secondary:disabled { color: #9aa0a6; cursor: default; }
 .status { font-size: 12px; color: #5f6368; margin-top: 10px; min-height: 16px; }
 .status.err { color: #c5221f; }
 .bar { height: 4px; background: #eee; border-radius: 3px; overflow: hidden; margin-top: 6px; display: none; }
@@ -75,6 +77,7 @@ textarea { resize: vertical; min-height: 54px; }
 `
 
 export interface GenerateArgs {
+  task: Task
   instruction: string
   tone: Tone
   mode: Mode
@@ -123,7 +126,10 @@ export class Panel {
   private barFill!: HTMLElement
   private outWrap!: HTMLElement
   private outText!: HTMLTextAreaElement
+  private outLabel!: HTMLElement
   private genBtn!: HTMLButtonElement
+  private summarizeBtn!: HTMLButtonElement
+  private insertBtn!: HTMLButtonElement
   private modeBtns: Record<Mode, HTMLButtonElement> = {} as any
   private mode: Mode = 'auto'
   private generating = false
@@ -188,10 +194,11 @@ export class Panel {
           <label>Tone</label>
           <select data-el="tone">${TONES.map((t) => `<option value="${t}">${t}</option>`).join('')}</select>
           <button class="primary" data-el="gen">Generate reply</button>
+          <button class="secondary" data-el="summarize">Summarize thread</button>
           <div class="status" data-el="status"></div>
           <div class="bar" data-el="bar"><i data-el="barfill"></i></div>
           <div class="out" data-el="out">
-            <label>Draft (edit freely)</label>
+            <label data-el="outlabel">Draft (edit freely)</label>
             <textarea data-el="outtext" style="min-height:150px"></textarea>
             <div class="actions">
               <button data-act="discard">Discard</button>
@@ -241,7 +248,10 @@ export class Panel {
     this.barFill = $('[data-el="barfill"]')
     this.outWrap = $('[data-el="out"]')
     this.outText = $('[data-el="outtext"]')
+    this.outLabel = $('[data-el="outlabel"]')
     this.genBtn = $('[data-el="gen"]')
+    this.summarizeBtn = $('[data-el="summarize"]')
+    this.insertBtn = $('[data-act="insert"]')
     this.controlsEl = $('[data-el="controls"]')
     this.cloudSetupEl = $('[data-el="cloudsetup"]')
     this.cloudKeyInput = $('[data-el="cloudkey"]')
@@ -275,13 +285,32 @@ export class Panel {
       if (this.generating) {
         this.cb.onStop()
       } else {
+        this.setTask('reply')
         this.cb.onGenerate({
+          task: 'reply',
           instruction: this.instruction.value,
           tone: this.toneSel.value as Tone,
           mode: this.mode,
         })
       }
     }
+    this.summarizeBtn.onclick = () => {
+      if (this.generating) return
+      this.setTask('summary')
+      this.cb.onGenerate({
+        task: 'summary',
+        instruction: this.instruction.value,
+        tone: this.toneSel.value as Tone,
+        mode: this.mode,
+      })
+    }
+  }
+
+  /** Switch the output area between reply-draft and summary presentation. */
+  setTask(task: Task) {
+    this.outLabel.textContent = task === 'summary' ? 'Summary' : 'Draft (edit freely)'
+    // Inserting a summary into a reply box makes little sense — hide the action.
+    this.insertBtn.style.display = task === 'summary' ? 'none' : ''
   }
 
   private setModeWithNote(mode: Mode) {
@@ -319,6 +348,7 @@ export class Panel {
     this.genBtn.disabled = false
     this.genBtn.textContent = on ? '■ Stop' : 'Generate reply'
     this.genBtn.classList.toggle('stop', on)
+    this.summarizeBtn.disabled = on
     this.bar.classList.toggle('show', on)
     if (!on) this.setProgress(null)
   }

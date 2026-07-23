@@ -30,12 +30,20 @@ export interface ThreadMessage {
   text: string
 }
 
+/** What the model is asked to produce: a reply draft or a thread summary. */
+export type Task = 'reply' | 'summary'
+
 /** Everything needed to draft a reply — assembled entirely in the content script. */
 export interface DraftRequest {
+  task: Task
   subject: string
   thread: ThreadMessage[]
-  /** Free-text steer from the user, e.g. "politely decline, suggest next week". */
+  /**
+   * Free-text steer from the user. For replies: what to say ("politely decline,
+   * suggest next week"). For summaries: an optional focus ("just the deadlines").
+   */
   instruction: string
+  /** Reply tone; ignored for summaries. */
   tone: Tone
 }
 

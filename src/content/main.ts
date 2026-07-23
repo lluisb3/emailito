@@ -7,7 +7,7 @@ import { getSettings, onSettingsChanged, saveSettings } from '../core/settings'
 import type { MailAdapter } from './adapter'
 import { createGmailAdapter } from './gmail-inboxsdk'
 import { outlookAdapter } from './outlook-dom'
-import type { Mode, ResolvedMode, Tone } from '../core/types'
+import type { Mode, ResolvedMode, Task, Tone } from '../core/types'
 import { hasUsableWebGPU } from './capability'
 import { Panel } from './panel'
 
@@ -15,10 +15,10 @@ import { Panel } from './panel'
 const adapter: MailAdapter = location.hostname.includes('google') ? createGmailAdapter() : outlookAdapter
 
 let currentPort: chrome.runtime.Port | null = null
-let lastArgs: { instruction: string; tone: Tone; mode: Mode } | null = null
+let lastArgs: { task: Task; instruction: string; tone: Tone; mode: Mode } | null = null
 
 const panel = new Panel({
-  onGenerate: (args) => void generate(args.instruction, args.tone, args.mode),
+  onGenerate: (args) => void generate(args.task, args.instruction, args.tone, args.mode),
   onStop: () => {
     currentPort?.disconnect()
     currentPort = null
@@ -26,7 +26,7 @@ const panel = new Panel({
     panel.setStatus('Stopped — partial draft kept.')
   },
   onRegenerate: () => {
-    if (lastArgs) void generate(lastArgs.instruction, lastArgs.tone, lastArgs.mode)
+    if (lastArgs) void generate(lastArgs.task, lastArgs.instruction, lastArgs.tone, lastArgs.mode)
     else panel.setStatus('Nothing to regenerate yet — generate a draft first.', true)
   },
   onInsert: (text) => {
@@ -57,7 +57,7 @@ const panel = new Panel({
       await saveSettings({ anthropicKey: effectiveKey, cloudDisclosureAccepted: true })
       panel.hideCloudSetup()
       panel.setStatus('Cloud enabled. Generating…')
-      if (lastArgs) void generate(lastArgs.instruction, lastArgs.tone, lastArgs.mode)
+      if (lastArgs) void generate(lastArgs.task, lastArgs.instruction, lastArgs.tone, lastArgs.mode)
     })()
   },
   onCloudSetupCancel: () => {
@@ -67,7 +67,7 @@ const panel = new Panel({
   },
   onOllamaRetry: () => {
     panel.hideOllamaSetup()
-    if (lastArgs) void generate(lastArgs.instruction, lastArgs.tone, lastArgs.mode)
+    if (lastArgs) void generate(lastArgs.task, lastArgs.instruction, lastArgs.tone, lastArgs.mode)
   },
 })
 
@@ -83,18 +83,21 @@ onSettingsChanged((s) => {
   panel.setTone(s.tone)
 })
 
-async function generate(instruction: string, tone: Tone, mode: Mode) {
+async function generate(task: Task, instruction: string, tone: Tone, mode: Mode) {
   if (!adapter.hasOpenThread()) {
     panel.setStatus('Open an email first, then I can draft a reply.', true)
     return
   }
-  const thread = adapter.getThread()
+  // Summaries want the whole conversation: load collapsed messages too (may
+  // visibly expand the thread — Gmail's own control). Replies use what's shown.
+  if (task === 'summary') panel.setStatus('Reading the full thread…')
+  const thread = task === 'summary' ? await adapter.getFullThread() : adapter.getThread()
   if (thread.length === 0) {
     panel.setStatus('Could not read the email content on this page.', true)
     return
   }
 
-  lastArgs = { instruction, tone, mode }
+  lastArgs = { task, instruction, tone, mode }
   // Cancel any generation still in flight before starting a new one, so two
   // streams can't interleave into the same draft box (Regenerate mid-stream).
   if (currentPort) {
@@ -146,7 +149,7 @@ async function generate(instruction: string, tone: Tone, mode: Mode) {
   const msg: GenerateMessage = {
     type: 'GENERATE',
     mode: resolved,
-    request: { subject: adapter.getSubject(), thread, instruction, tone },
+    request: { task, subject: adapter.getSubject(), thread, instruction, tone },
   }
 
   port.onMessage.addListener((res: PortResponse) => {
@@ -154,14 +157,16 @@ async function generate(instruction: string, tone: Tone, mode: Mode) {
       panel.setStatus(res.text)
       if (typeof res.progress === 'number') panel.setProgress(res.progress)
     } else if (res.type === 'CHUNK') {
-      panel.setStatus('Writing your reply…')
+      panel.setStatus(task === 'summary' ? 'Summarizing the thread…' : 'Writing your reply…')
       panel.appendChunk(res.text)
     } else if (res.type === 'DONE') {
       panel.setGenerating(false)
       panel.setStatus(
         res.truncated
-          ? 'Draft ready, but it hit the length limit and may be cut off — shorten your request or finish it by hand.'
-          : 'Draft ready — review before sending.',
+          ? `${task === 'summary' ? 'Summary' : 'Draft'} ready, but it hit the length limit and may be cut off — shorten your request or finish it by hand.`
+          : task === 'summary'
+            ? 'Summary ready.'
+            : 'Draft ready — review before sending.',
         res.truncated,
       )
       panel.showResult(res.text)

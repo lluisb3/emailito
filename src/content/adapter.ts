@@ -12,6 +12,12 @@ export interface MailAdapter {
   getSubject(): string
   /** The visible messages of the open thread, oldest first. */
   getThread(): ThreadMessage[]
+  /**
+   * All messages of the open thread, loading collapsed ones where the client
+   * supports it (may visibly expand the thread in the UI). Falls back to the
+   * same result as getThread() where full loading isn't possible.
+   */
+  getFullThread(): Promise<ThreadMessage[]>
   /** Insert the draft into an open reply box; false if none is open. */
   insertIntoCompose(text: string): boolean
 }

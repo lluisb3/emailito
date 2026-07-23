@@ -52,15 +52,43 @@ function sdkThread(): ThreadMessage[] {
   if (!thread || thread.destroyed) return []
   const messages: ThreadMessage[] = []
   for (const mv of thread.getMessageViewsAll()) {
-    // Only loaded+expanded messages have a readable body — same set of
-    // messages the legacy visible-`.a3s` filter captured.
-    if (!mv.isLoaded() || String(mv.getViewState()) !== 'EXPANDED') continue
+    // Any loaded message has a readable body, even when Gmail shows it
+    // collapsed (e.g. it was expanded once). Unloaded stubs have none.
+    if (!mv.isLoaded()) continue
     const text = mv.getBodyElement().innerText?.trim()
     if (!text) continue
     const sender = mv.getSender()
     messages.push({ from: sender.emailAddress || sender.name || undefined, text })
   }
   return messages
+}
+
+/**
+ * Load the complete thread, expanding collapsed/hidden messages first.
+ *
+ * InboxSDK exposes no programmatic expand, so this clicks Gmail's own
+ * "Expand all" control (`img.gx`, the same hook InboxSDK's internals key on)
+ * and then waits for the SDK to report every message loaded. `.kQ` marks
+ * Gmail's still-collapsed message stubs; the class disappears as they load.
+ * Visibly expands the thread for the user — Gmail's own affordance, harmless.
+ */
+async function sdkFullThread(): Promise<ThreadMessage[]> {
+  if (!thread || thread.destroyed) return []
+
+  const expandAll = document.querySelector('img.gx')?.closest('[role="button"]')
+  if (expandAll instanceof HTMLElement) expandAll.click()
+
+  const deadline = Date.now() + 5000
+  while (Date.now() < deadline) {
+    const tv = thread
+    if (!tv || tv.destroyed) return []
+    const allLoaded = tv.getMessageViewsAll().every((mv) => mv.isLoaded())
+    const stubsGone = document.querySelector('.kQ') === null
+    if (allLoaded && stubsGone) break
+    await new Promise((r) => setTimeout(r, 200))
+  }
+  // On timeout, summarize whatever managed to load.
+  return sdkThread()
 }
 
 /**
@@ -83,6 +111,15 @@ export function createGmailAdapter(): MailAdapter {
     getThread: () => {
       const messages = sdkThread()
       return messages.length ? messages : legacy.getThread()
+    },
+    getFullThread: async () => {
+      try {
+        const messages = await sdkFullThread()
+        if (messages.length) return messages
+      } catch (err) {
+        console.warn('[emailito] full-thread load failed, using visible messages:', err)
+      }
+      return legacy.getThread()
     },
     insertIntoCompose: (text) => {
       if (compose && !compose.destroyed) {
