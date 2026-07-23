@@ -5,14 +5,14 @@
 import { PORT_NAME, type GenerateMessage, type PortResponse } from '../core/messages'
 import { getSettings, onSettingsChanged, saveSettings } from '../core/settings'
 import type { MailAdapter } from './adapter'
-import { gmailAdapter } from './gmail-dom'
+import { createGmailAdapter } from './gmail-inboxsdk'
 import { outlookAdapter } from './outlook-dom'
 import type { Mode, ResolvedMode, Tone } from '../core/types'
 import { hasUsableWebGPU } from './capability'
 import { Panel } from './panel'
 
 // Pick the adapter for whichever mail site we're on.
-const adapter: MailAdapter = location.hostname.includes('google') ? gmailAdapter : outlookAdapter
+const adapter: MailAdapter = location.hostname.includes('google') ? createGmailAdapter() : outlookAdapter
 
 let currentPort: chrome.runtime.Port | null = null
 let lastArgs: { instruction: string; tone: Tone; mode: Mode } | null = null

@@ -7,6 +7,11 @@
 // duration of one request and is dropped when the Port closes. No logging of
 // bodies, no storage, no analytics.
 
+// InboxSDK's background half: one onMessage listener that injects pageWorld.js
+// (bundled, at the extension root) into Gmail's MAIN world when the content
+// script asks. No network, no data handling — see src/content/gmail-inboxsdk.ts.
+import '@inboxsdk/core/background.js'
+
 import { PORT_NAME, type ErrorCode, type GenerateMessage, type OffscreenMessage, type PortResponse } from './core/messages'
 import { getSettings, migrateOllamaDefaultOnUpdate } from './core/settings'
 import { buildSystemPrompt, buildUserPrompt, sanitizeDraft } from './core/prompt'
