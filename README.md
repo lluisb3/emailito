@@ -73,7 +73,8 @@ content script (Gmail DOM only)  ⇄  background service worker (router)
 - [x] **Outlook web** support in the extension (plus an Office.js add-in scaffold — see [OUTLOOK.md](OUTLOOK.md)).
 - [x] Token streaming into the panel for faster perceived responses.
 - [x] Per-contact tone memory (stored locally).
-- [ ] Harden Gmail DOM reading with [InboxSDK](https://www.inboxsdk.com/).
+- [x] Harden Gmail DOM reading with [InboxSDK](https://www.inboxsdk.com/)
+      (telemetry disabled; legacy selectors kept as automatic fallback).
 - [ ] "Max Trust" cloud tier: open-weight model in a confidential-computing
       (TEE) enclave with remote attestation, à la Apple Private Cloud Compute.
 - [ ] Whole-thread summarization.

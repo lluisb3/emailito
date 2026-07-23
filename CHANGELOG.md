@@ -5,6 +5,26 @@ All notable changes to emailito are documented here. Versions follow
 `main`, **patch** for bug-fixes, and **1.0.0** when emailito is published to
 the Chrome Web Store.
 
+## [0.7.0] — 2026-07-23
+
+- **Hardened Gmail reading (InboxSDK):** the Gmail adapter now reads threads
+  and compose boxes through [InboxSDK](https://www.inboxsdk.com/) — a
+  maintained, open-source abstraction over Gmail's markup — instead of relying
+  solely on our reverse-engineered class-name selectors. When Gmail reshuffles
+  its DOM, an `npm update` fixes emailito instead of a re-reverse-engineering
+  session. The old selector adapter remains as an automatic fallback: it
+  answers until the SDK loads and whenever the SDK comes up empty, so a broken
+  SDK degrades to exactly the previous behavior.
+- **Privacy unchanged:** the SDK is bundled locally (MV3, no remote code), its
+  usage telemetry and remote error reporting are explicitly disabled, its
+  `api.inboxsdk.com` endpoint is deliberately never granted a host permission,
+  and the version is pinned exactly so updates are deliberate, reviewable
+  events. Draft insertion still goes through the same XSS-safe
+  text-node-only path (`compose-insert.ts`).
+- New permissions: `scripting` + `mail.google.com` host permission, needed to
+  inject the SDK's page-world script into Gmail — a page the content script
+  already ran on, so no new data access.
+
 ## [0.6.2] — 2026-07-22
 
 - **Security hardening (Ollama setup):** the recommended launch command is
