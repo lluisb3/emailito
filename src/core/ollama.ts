@@ -54,6 +54,14 @@ function memoryMessage(model: string): string {
   )
 }
 
+function unreachableError(base: string): OllamaError {
+  return new OllamaError(
+    'ollama-unreachable',
+    `Couldn't reach Ollama at ${base}. Is it running? Start it with "ollama serve" ` +
+      `and allow the extension by launching it as: OLLAMA_ORIGINS='chrome-extension://*' ollama serve`,
+  )
+}
+
 /** Result of a lightweight reachability probe for the settings page. */
 export type OllamaPing =
   | { ok: true; models: string[] }
@@ -71,7 +79,9 @@ export async function pingOllama(baseUrl: string): Promise<OllamaPing> {
   const base = baseUrl.replace(/\/+$/, '')
   let res: Response
   try {
-    res = await fetch(`${base}/api/tags`)
+    // Same fail-fast rationale as the probe in generateOllama: a hung connect
+    // would leave the settings button spinning for minutes.
+    res = await fetch(`${base}/api/tags`, { signal: AbortSignal.timeout(3000) })
   } catch {
     return { ok: false, reason: 'unreachable' }
   }
@@ -102,12 +112,26 @@ export async function generateOllama(
     )
   }
 
-  // Probe whether the model is already resident in memory. If not, the /api/chat
-  // call below has to load it into the GPU first (~10s), so show an honest status
-  // instead of "Writing…" (which looks frozen during the load).
+  // Probe the server before the real request, with a hard 3s timeout. Two jobs:
+  // 1) Fail FAST when the server is down. A refused connect throws instantly,
+  //    but a HUNG one (something half-dead still holding the port, a firewall
+  //    dropping instead of rejecting) would otherwise leave the panel on
+  //    "Connecting…" for the browser's multi-minute TCP connect timeout before
+  //    the setup card appears.
+  // 2) See whether the model is already resident in memory. If not, /api/chat
+  //    has to load it into the GPU first (~10s+), so show an honest status
+  //    instead of "Writing…" (which looks frozen during the load).
+  let ps: Response
   try {
-    const ps = await fetch(`${base}/api/ps`, { signal: opts.signal })
-    if (ps.ok) {
+    ps = await fetch(`${base}/api/ps`, {
+      signal: opts.signal ? AbortSignal.any([opts.signal, AbortSignal.timeout(3000)]) : AbortSignal.timeout(3000),
+    })
+  } catch (err) {
+    if (opts.signal?.aborted) throw err // user hit Stop, not a server problem
+    throw unreachableError(base)
+  }
+  if (ps.ok) {
+    try {
       const data = (await ps.json()) as { models?: Array<{ name?: string; model?: string }> }
       const loaded = (data.models ?? []).some((m) => m.name === opts.model || m.model === opts.model)
       onStatus?.(
@@ -115,9 +139,9 @@ export async function generateOllama(
           ? 'Writing your reply…'
           : `Loading ${opts.model} into memory — small models take seconds, big ones a few minutes (first run only)…`,
       )
+    } catch {
+      /* status probe is best-effort; ignore a malformed body */
     }
-  } catch {
-    /* probe is best-effort; ignore */
   }
 
   let res: Response
@@ -140,12 +164,9 @@ export async function generateOllama(
       }),
       signal: opts.signal,
     })
-  } catch {
-    throw new OllamaError(
-      'ollama-unreachable',
-      `Couldn't reach Ollama at ${base}. Is it running? Start it with "ollama serve" ` +
-        `and allow the extension by launching it as: OLLAMA_ORIGINS='chrome-extension://*' ollama serve`,
-    )
+  } catch (err) {
+    if (opts.signal?.aborted) throw err
+    throw unreachableError(base)
   }
 
   if (res.status === 403) {

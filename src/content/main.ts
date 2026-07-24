@@ -74,38 +74,58 @@ const panel = new Panel({
 // Initialise panel mode/tone from saved settings, and keep in sync. The tone is
 // the user's default; they pick per-reply in the panel. emailito deliberately
 // does NOT remember who you reply to or persist any per-contact state.
+//
+// Sync only when the STORED default actually changes: every saveSettings call
+// fires onChanged (e.g. the panel's own cloud-key save), and unconditionally
+// resetting would silently revert the user's in-panel mode/tone picks.
+let storedDefaults: { mode: Mode; tone: Tone } | null = null
 void getSettings().then((s) => {
+  storedDefaults = { mode: s.mode, tone: s.tone }
   panel.setMode(s.mode)
   panel.setTone(s.tone)
 })
 onSettingsChanged((s) => {
-  panel.setMode(s.mode)
-  panel.setTone(s.tone)
+  if (s.mode !== storedDefaults?.mode) panel.setMode(s.mode)
+  if (s.tone !== storedDefaults?.tone) panel.setTone(s.tone)
+  storedDefaults = { mode: s.mode, tone: s.tone }
 })
+
+// Monotonic token: each generate() call claims it, and any older call still
+// parked on an await (the up-to-5s full-thread expand, the GPU probe) abandons
+// itself when superseded. Without it a second click during those awaits — the
+// button is only disabled once setGenerating runs — opens a second port and
+// the two streams interleave into the same output box.
+let generationSeq = 0
 
 async function generate(task: Task, instruction: string, tone: Tone, mode: Mode) {
   if (!adapter.hasOpenThread()) {
     panel.setStatus('Open an email first, then I can draft a reply.', true)
     return
   }
-  // Summaries want the whole conversation: load collapsed messages too (may
-  // visibly expand the thread — Gmail's own control). Replies use what's shown.
-  if (task === 'summary') panel.setStatus('Reading the full thread…')
-  const thread = task === 'summary' ? await adapter.getFullThread() : adapter.getThread()
-  if (thread.length === 0) {
-    panel.setStatus('Could not read the email content on this page.', true)
-    return
-  }
+  const seq = ++generationSeq
 
   lastArgs = { task, instruction, tone, mode }
   // Cancel any generation still in flight before starting a new one, so two
   // streams can't interleave into the same draft box (Regenerate mid-stream).
+  // Done BEFORE any await so the button disables and the old stream dies
+  // before this call yields to the event loop.
   if (currentPort) {
     currentPort.disconnect()
     currentPort = null
   }
   panel.setGenerating(true)
   panel.resetOutput()
+
+  // Summaries want the whole conversation: load collapsed messages too (may
+  // visibly expand the thread — Gmail's own control). Replies use what's shown.
+  if (task === 'summary') panel.setStatus('Reading the full thread…')
+  const thread = task === 'summary' ? await adapter.getFullThread() : adapter.getThread()
+  if (seq !== generationSeq) return // superseded while reading the thread
+  if (thread.length === 0) {
+    panel.setGenerating(false)
+    panel.setStatus('Could not read the email content on this page.', true)
+    return
+  }
 
   // Resolve `auto` here, where we can probe the GPU: on-device if the device can
   // run it, otherwise Cloud (the user chose this fallback, with disclosure).
@@ -127,12 +147,14 @@ async function generate(task: Task, instruction: string, tone: Tone, mode: Mode)
   // user hasn't accepted the disclosure, show the setup instead of erroring.
   if (resolved === 'cloud') {
     const settings = await getSettings()
+    if (seq !== generationSeq) return
     if (!settings.anthropicKey || !settings.cloudDisclosureAccepted) {
       panel.setGenerating(false)
       panel.showCloudSetup(!!settings.anthropicKey)
       return
     }
   }
+  if (seq !== generationSeq) return // superseded during the GPU probe
 
   const port = chrome.runtime.connect({ name: PORT_NAME })
   currentPort = port

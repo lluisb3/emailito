@@ -84,22 +84,37 @@ export function sanitizeDraft(text: string, userName?: string): string {
  * Cap the thread to roughly fit the smallest engine context (~24k chars ≈ 6k
  * tokens, leaving room for prompts + output in an 8k window). Keeps the first
  * message (the thread's anchor) plus as many of the most recent as fit, and
- * marks the gap so the model knows material was dropped.
+ * marks the gap so the model knows material was dropped. A single message can
+ * exceed the whole budget by itself (a pasted log, a long newsletter) — those
+ * are truncated in place, keeping the head where the greeting and the actual
+ * ask live, so the cap holds no matter the thread's shape.
  */
 export function capThread(thread: ThreadMessage[], maxChars = 24_000): ThreadMessage[] {
   const size = (m: ThreadMessage) => (m.from?.length ?? 0) + m.text.length + 20
+  const clip = (m: ThreadMessage, budget: number): ThreadMessage => {
+    const room = Math.max(200, budget - ((m.from?.length ?? 0) + 60))
+    if (m.text.length <= room) return m
+    return { ...m, text: `${m.text.slice(0, room)}\n[…rest of this message truncated…]` }
+  }
   let total = thread.reduce((n, m) => n + size(m), 0)
   if (total <= maxChars) return thread
 
-  const first = thread[0]
+  // Single message: nothing to drop, just truncate it to the budget.
+  if (thread.length === 1) return [clip(thread[0], maxChars)]
+
+  // The anchor gets at most a third of the budget so recent messages always fit.
+  const first = clip(thread[0], Math.floor(maxChars / 3))
   const kept: ThreadMessage[] = []
   total = size(first)
-  // Newest first, stop when the budget is spent.
+  // Newest first, stop when the budget is spent. The newest message is always
+  // admitted (truncated to the remaining budget if it alone overflows it).
   for (let i = thread.length - 1; i >= 1; i--) {
-    const s = size(thread[i])
-    if (total + s > maxChars && kept.length > 0) break
-    kept.unshift(thread[i])
-    total += s
+    const remaining = maxChars - total
+    const oversized = size(thread[i]) > remaining
+    if (oversized && kept.length > 0) break
+    const m = oversized ? clip(thread[i], remaining) : thread[i]
+    kept.unshift(m)
+    total += size(m)
   }
   const omitted = thread.length - 1 - kept.length
   if (omitted <= 0) return [first, ...kept]

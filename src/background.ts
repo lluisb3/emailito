@@ -13,7 +13,7 @@
 import '@inboxsdk/core/background.js'
 
 import { PORT_NAME, type ErrorCode, type GenerateMessage, type OffscreenMessage, type PortResponse } from './core/messages'
-import { getSettings, migrateOllamaDefaultOnUpdate } from './core/settings'
+import { cleanupLegacyStorageOnUpdate, getSettings, migrateOllamaDefaultOnUpdate } from './core/settings'
 import { buildSystemPrompt, buildUserPrompt, sanitizeDraft } from './core/prompt'
 import { generateCloud } from './core/cloud'
 import { generateOllama } from './core/ollama'
@@ -161,10 +161,14 @@ chrome.runtime.onConnect.addListener((port) => {
 })
 
 // Open the options page on install so the user sees the privacy model up front;
-// on update, preserve an existing user's effective Ollama model.
+// on update, preserve a pre-0.5 user's effective Ollama model and delete the
+// per-contact tone memory that pre-0.5.2 builds persisted.
 chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason === 'install') chrome.runtime.openOptionsPage()
-  else if (details.reason === 'update') void migrateOllamaDefaultOnUpdate()
+  else if (details.reason === 'update') {
+    void migrateOllamaDefaultOnUpdate(details.previousVersion)
+    void cleanupLegacyStorageOnUpdate()
+  }
 })
 
 // Content scripts can't open the options page directly; relay the request —

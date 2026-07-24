@@ -87,11 +87,16 @@ async function sdkFullThread(): Promise<ThreadMessage[]> {
     else document.querySelector<HTMLElement>('span.adx')?.click()
   }
 
+  // Exit as soon as every message BODY is readable: no hidden `.kQ` stubs and
+  // every SDK message view loaded. Deliberately NOT `!collapsed()` — that also
+  // matches `.kv` (collapsed-but-loaded messages, whose bodies sdkThread reads
+  // fine), and Gmail sometimes keeps messages .kv-collapsed after the expand
+  // click, which would stall every summarize on such threads for the full 5s.
   const deadline = Date.now() + 5000
   while (Date.now() < deadline) {
     const tv = thread
     if (!tv || tv.destroyed) return []
-    if (!collapsed() && tv.getMessageViewsAll().every((mv) => mv.isLoaded())) break
+    if (!document.querySelector('.kQ') && tv.getMessageViewsAll().every((mv) => mv.isLoaded())) break
     await new Promise((r) => setTimeout(r, 200))
   }
   // On timeout, summarize whatever managed to load.
