@@ -5,6 +5,41 @@ All notable changes to emailito are documented here. Versions follow
 `main`, **patch** for bug-fixes, and **1.0.0** when emailito is published to
 the Chrome Web Store.
 
+## [0.8.1] — 2026-07-24
+
+Fixes from a full code + security review ahead of the Chrome Web Store
+submission. The security review of the whole codebase found no
+vulnerabilities; the code review's ten confirmed findings are all fixed:
+
+- **Web Store compliance (remote code):** the WebLLM model runtimes (.wasm)
+  are no longer fetched from raw.githubusercontent.com at runtime — MV3
+  forbids remotely hosted executable code. They are downloaded at build time
+  (`scripts/fetch-webllm-wasm.mjs`) and shipped inside the package
+  (~64 MB for 6 models × f16/f32 builds); the CSP no longer allows GitHub.
+  Model weights (data) still stream from huggingface.co.
+- **Privacy:** updating from a pre-0.5.2 build now deletes the legacy
+  per-contact tone-memory key, so no correspondent addresses linger in
+  storage — keeping the "never remembers your email" promise for upgraders.
+- **Update safety:** the Ollama default-model migration is now gated on the
+  version being updated from (pre-0.5 only) instead of re-running — and
+  mis-pinning `llama3.2:3b` — on every update.
+- **On-device engine:** switching Browser models unloads the old engine
+  first (previously leaked its VRAM until the browser restarted — an OOM on
+  8 GB cards), and model-download progress now reaches a request queued
+  behind an in-flight load instead of freezing at "Starting…".
+- **Ollama:** a down server is detected within 3 seconds even when the
+  connection hangs rather than refuses (previously the panel could sit on
+  "Connecting…" for minutes); same fail-fast timeout on the settings
+  connection test.
+- **Panel correctness:** double-clicking Generate/Summarize can no longer
+  interleave two streams into one draft; saving the cloud key no longer
+  bounces the mode toggle back to Auto; summarize no longer stalls 5 s on
+  threads Gmail keeps visually collapsed; one giant pasted message can no
+  longer blow past the prompt budget (it's truncated in place).
+- **Cloud mode:** adaptive thinking is explicitly disabled for drafting
+  requests — on Claude Sonnet 5 it silently consumed the output-token budget
+  (long pause, truncated drafts on complex threads).
+
 ## [0.8.0] — 2026-07-23
 
 - **Whole-thread summarization:** a "Summarize thread" button in the panel
