@@ -65,6 +65,16 @@ async function getEngine(model: string, requestId: string): Promise<MLCEngine> {
 
   send({ requestId, type: 'LOCAL_STATUS', text: 'Loading on-device model (first run downloads it)…', progress: 0 })
 
+  // Switching models: free the old engine's GPU buffers first. Without the
+  // unload the old model's VRAM stays allocated in this long-lived document
+  // and a larger replacement model OOMs on 8GB cards.
+  if (engine) {
+    const old = engine
+    engine = null
+    loadedModel = null
+    await old.unload().catch(() => {})
+  }
+
   // Dynamic import: only pull in the (large) WebLLM bundle once we know a GPU
   // adapter exists — see the note at the top of this file.
   const { CreateMLCEngine, prebuiltAppConfig } = await import('@mlc-ai/web-llm')
