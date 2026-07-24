@@ -77,6 +77,10 @@ content script (Gmail DOM only)  ⇄  background service worker (router)
       the "never remembers your email" promise.
 - [x] Harden Gmail DOM reading with [InboxSDK](https://www.inboxsdk.com/)
       (telemetry disabled; legacy selectors kept as automatic fallback).
+- [ ] Cloud setup card: clarify that Cloud mode needs *API credit* from
+      console.anthropic.com — a separate balance from a Claude.ai / Claude
+      Code subscription ("I have Claude Pro, why doesn't my key work?" is a
+      predictable support question).
 - [ ] Multi-provider cloud (BYO key for OpenAI / Gemini alongside Claude):
       one API adapter per provider, and the extra hosts added as
       *optional* host permissions requested only when the user picks that
