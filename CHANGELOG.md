@@ -5,6 +5,13 @@ All notable changes to emailito are documented here. Versions follow
 `main`, **patch** for bug-fixes, and **1.0.0** when emailito is published to
 the Chrome Web Store.
 
+## [0.8.3] — 2026-07-24
+
+- **Bug-fix:** clicking "Insert into reply" twice (e.g. after a Regenerate)
+  duplicated the draft in the compose box. A re-insert now replaces the
+  previously inserted draft — unless you've edited it in the compose box, in
+  which case your edits are left untouched.
+
 ## [0.8.2] — 2026-07-24
 
 - **"Cloud" mode is now called "Claude"** everywhere in the UI (panel mode
