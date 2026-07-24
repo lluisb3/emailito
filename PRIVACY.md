@@ -101,4 +101,4 @@ the repository history.
 ## Contact
 
 Questions or concerns: open an issue at
-https://github.com/lluisb3/emailito/issues or email lluisb3@gmail.com.
+https://github.com/lluisb3/emailito/issues or email emailito.dev@gmail.com.
