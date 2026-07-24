@@ -21,3 +21,7 @@ npm-debug.log*
 
 # WebLLM model runtimes (downloaded at build time by scripts/fetch-webllm-wasm.mjs)
 public/webllm-wasm/
+
+# Raw store screenshots (contain personal info until edited — never commit)
+store/screenshots-raw/
+store/*.zip
