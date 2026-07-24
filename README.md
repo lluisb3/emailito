@@ -16,7 +16,7 @@ to *read* your email to draft a reply, so the honest promise is different:
   (WebGPU / [WebLLM](https://github.com/mlc-ai/web-llm)) in an isolated offscreen
   document. Your email content **never touches the network** — not our servers,
   not Anthropic's, nowhere. This is the *"even we can't see it"* tier.
-- **Cloud mode (explicit opt-in):** your browser calls the Anthropic API
+- **Claude mode (cloud, explicit opt-in):** your browser calls the Anthropic API
   **directly, with your own API key**. There is **no backend of ours** in the
   path, so there is nothing for us to log, store, or leak. Anthropic does not
   train on API inputs by default, but your email **is** processed in plaintext
@@ -77,10 +77,11 @@ content script (Gmail DOM only)  ⇄  background service worker (router)
       the "never remembers your email" promise.
 - [x] Harden Gmail DOM reading with [InboxSDK](https://www.inboxsdk.com/)
       (telemetry disabled; legacy selectors kept as automatic fallback).
-- [ ] Cloud setup card: clarify that Cloud mode needs *API credit* from
+- [x] Cloud setup card: clarify that Claude mode needs *API credit* from
       console.anthropic.com — a separate balance from a Claude.ai / Claude
       Code subscription ("I have Claude Pro, why doesn't my key work?" is a
-      predictable support question).
+      predictable support question). Also renamed the mode "Cloud" → "Claude"
+      across the UI (0.8.2).
 - [ ] Multi-provider cloud (BYO key for OpenAI / Gemini alongside Claude):
       one API adapter per provider, and the extra hosts added as
       *optional* host permissions requested only when the user picks that

@@ -45,7 +45,7 @@ THREE ENGINES — YOU CHOOSE WHERE YOUR EMAIL GOES
   inside Chrome on your GPU via WebGPU. Your email never leaves the machine.
 • Ollama: use the Ollama app on your computer for bigger, better local
   models. Still fully on-device.
-• Cloud (opt-in): bring your own Anthropic API key to use Claude. Only in
+• Claude (cloud, opt-in): bring your own Anthropic API key. Only in
   this mode does email content go to a server — Anthropic's, directly, with
   your key. There is no emailito server in the path, ever. You get a clear
   disclosure before the first cloud request.
@@ -69,7 +69,8 @@ REQUIREMENTS
 • Browser engine: a WebGPU-capable machine (first use downloads the model,
   ~1 GB, cached by the browser).
 • Ollama engine: the free Ollama app running locally.
-• Cloud engine: your own Anthropic API key (console.anthropic.com).
+• Claude engine: your own Anthropic API key with API credit
+  (console.anthropic.com — separate from a Claude.ai subscription).
 
 Your email is yours. emailito keeps it that way.
 ```

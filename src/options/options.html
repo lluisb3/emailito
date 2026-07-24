@@ -16,16 +16,16 @@
       <section class="card privacy">
         <h2>How your privacy works</h2>
         <p><strong>On-device (default):</strong> the reply is written by a model running <em>on your machine</em> — either inside your browser (WebGPU) or via your local <em>Ollama</em> app. Your email never leaves the machine — nothing to trust, nothing to leak.</p>
-        <p><strong>Cloud (opt-in):</strong> your browser sends the email straight to Anthropic using <em>your own API key</em> — no server of ours is ever in the middle. Anthropic does not train on API inputs by default, but the email is processed in plaintext on their servers. This is a contractual guarantee, not a mathematical one — which is why on-device is the default.</p>
+        <p><strong>Claude (cloud, opt-in):</strong> your browser sends the email straight to Anthropic using <em>your own API key</em> — no server of ours is ever in the middle. Anthropic does not train on API inputs by default, but the email is processed in plaintext on their servers. This is a contractual guarantee, not a mathematical one — which is why on-device is the default.</p>
       </section>
 
       <section class="card">
         <h2>Default mode</h2>
         <div class="modes">
-          <label class="mode"><input type="radio" name="mode" value="auto" /> <span><b>Auto</b><small>Recommended. On-device if possible, else Cloud.</small></span></label>
+          <label class="mode"><input type="radio" name="mode" value="auto" /> <span><b>Auto</b><small>Recommended. On-device if possible, else Claude (cloud).</small></span></label>
           <label class="mode"><input type="radio" name="mode" value="local" /> <span><b>Browser</b><small>WebGPU. No install.</small></span></label>
           <label class="mode"><input type="radio" name="mode" value="ollama" /> <span><b>Ollama</b><small>GPU-native, local app.</small></span></label>
-          <label class="mode"><input type="radio" name="mode" value="cloud" /> <span><b>Cloud</b><small>Best quality. Your key.</small></span></label>
+          <label class="mode"><input type="radio" name="mode" value="cloud" /> <span><b>Claude</b><small>Cloud. Best quality. Your key.</small></span></label>
         </div>
       </section>
 
@@ -93,12 +93,12 @@
       </section>
 
       <section class="card">
-        <h2>Cloud (Anthropic)</h2>
+        <h2>Claude (Anthropic cloud)</h2>
         <label class="field">Your Anthropic API key
           <input type="password" data-el="anthropicKey" placeholder="sk-ant-…" autocomplete="off" />
         </label>
-        <p class="hint">Stored only in this browser's local storage. Get one at console.anthropic.com. Used only when you pick cloud mode.</p>
-        <label class="field">Cloud model
+        <p class="hint">Stored only in this browser's local storage. Get one at console.anthropic.com. Used only when you pick Claude mode. Needs API credit at console.anthropic.com — separate from a Claude.ai or Claude Code subscription.</p>
+        <label class="field">Claude model
           <select data-el="cloudModel">
             <option value="claude-sonnet-5">Claude Sonnet 5 (recommended)</option>
             <option value="claude-opus-4-8">Claude Opus 4.8 (highest quality)</option>

@@ -41,7 +41,7 @@ You choose the engine; each behaves differently:
 |---|---|---|
 | **Browser** (on-device) | Inside your browser, on your GPU (WebLLM/WebGPU) | None for your email. Model weights (data files) are downloaded from huggingface.co on first use and cached by your browser. |
 | **Ollama** (on-device) | By the Ollama app on your computer, via localhost | None — the connection is loopback-only; the extension refuses non-localhost Ollama servers. |
-| **Cloud** (opt-in) | On Anthropic's servers (the Claude API), using **your own API key** | The open thread, your instruction, and your name/signature are sent directly from your browser to api.anthropic.com. No emailito server exists in the path. |
+| **Claude** (cloud, opt-in) | On Anthropic's servers (the Claude API), using **your own API key** | The open thread, your instruction, and your name/signature are sent directly from your browser to api.anthropic.com. No emailito server exists in the path. |
 
 Cloud mode is never enabled silently: it requires you to enter your own
 Anthropic API key and accept an explicit disclosure first. Content sent in

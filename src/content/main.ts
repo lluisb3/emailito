@@ -56,7 +56,7 @@ const panel = new Panel({
       }
       await saveSettings({ anthropicKey: effectiveKey, cloudDisclosureAccepted: true })
       panel.hideCloudSetup()
-      panel.setStatus('Cloud enabled. Generating…')
+      panel.setStatus('Claude enabled. Generating…')
       if (lastArgs) void generate(lastArgs.task, lastArgs.instruction, lastArgs.tone, lastArgs.mode)
     })()
   },
@@ -136,7 +136,7 @@ async function generate(task: Task, instruction: string, tone: Tone, mode: Mode)
     panel.setStatus(
       gpu
         ? 'Auto → on-device (your device supports it) · preparing…'
-        : 'Auto → Cloud (no GPU on this device; email is sent to Anthropic, not stored) · preparing…',
+        : 'Auto → Claude cloud (no GPU on this device; email is sent to Anthropic, not stored) · preparing…',
     )
   } else {
     resolved = mode

@@ -187,7 +187,7 @@ export class Panel {
             <button class="modebtn" data-mode="auto">Auto<span class="sub">recommended</span></button>
             <button class="modebtn" data-mode="local">Browser<span class="sub">WebGPU</span></button>
             <button class="modebtn" data-mode="ollama">Ollama<span class="sub">local app</span></button>
-            <button class="modebtn" data-mode="cloud">Cloud<span class="sub">your key</span></button>
+            <button class="modebtn" data-mode="cloud">Claude<span class="sub">cloud · your key</span></button>
           </div>
           <label>What should the reply say?</label>
           <textarea data-el="instruction" placeholder="e.g. politely decline, propose next Tuesday"></textarea>
@@ -211,14 +211,14 @@ export class Panel {
         </div>
         <div class="cloudsetup" data-el="cloudsetup">
           <div class="cloudhead">${ROBOT_SVG}</div>
-          <h3>Use Cloud (Claude)?</h3>
-          <p>Cloud writes higher-quality drafts. To do that, this email is sent to Anthropic using <b>your own API key</b>. Anthropic doesn't train on it by default and, on a zero-retention tier, doesn't store it — but it <b>is</b> processed in plaintext on their servers (a contractual guarantee, not a cryptographic one). The on-device modes (Ollama / Browser) keep everything on your machine.</p>
+          <h3>Use Claude (cloud)?</h3>
+          <p>Claude writes higher-quality drafts. Claude runs in the cloud: this email is sent to Anthropic using <b>your own API key</b>. Anthropic doesn't train on it by default and, on a zero-retention tier, doesn't store it — but it <b>is</b> processed in plaintext on their servers (a contractual guarantee, not a cryptographic one). The on-device modes (Ollama / Browser) keep everything on your machine.</p>
           <label>Your Anthropic API key</label>
           <input type="password" data-el="cloudkey" placeholder="sk-ant-…" autocomplete="off" />
-          <p class="hint">Stored only in this browser. Get one at console.anthropic.com.</p>
+          <p class="hint">Stored only in this browser. Get one at console.anthropic.com — needs API credit there (separate from a Claude.ai or Claude Code subscription).</p>
           <div class="cloudactions">
             <button data-act="cloudcancel">Use on-device instead</button>
-            <button class="primary" data-act="cloudsave">Save &amp; use Cloud</button>
+            <button class="primary" data-act="cloudsave">Save &amp; use Claude</button>
           </div>
         </div>
         <div class="cloudsetup" data-el="ollamasetup">
@@ -318,13 +318,13 @@ export class Panel {
     const note = this.panelEl.querySelector('[data-el="note"]') as HTMLElement
     const notes: Record<Mode, string> = {
       auto:
-        'Auto (recommended): emailito uses an on-device model if your device can run one — your email never leaves the machine. If it can\'t, it uses Cloud (Claude) and tells you before sending.',
+        'Auto (recommended): emailito uses an on-device model if your device can run one — your email never leaves the machine. If it can\'t, it uses Claude (cloud) and tells you before sending.',
       local:
         'Browser mode: the reply is written by a model running inside your browser (WebGPU). Your email never leaves this machine.',
       ollama:
         'Ollama mode: the reply is written by a model running in your local Ollama app (localhost). Your email never leaves this machine, and it uses your GPU.',
       cloud:
-        'Cloud mode: your email is sent to Anthropic (with your own API key) to draft the reply. Not used for training by default, but processed in plaintext on their servers. The on-device modes keep everything on this machine.',
+        'Claude mode: Claude runs in the cloud — your email is sent to Anthropic (with your own API key) to draft the reply. Not used for training by default, but processed in plaintext on their servers. The on-device modes keep everything on this machine.',
     }
     note.textContent = notes[mode]
   }
