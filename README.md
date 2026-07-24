@@ -72,9 +72,15 @@ content script (Gmail DOM only)  ⇄  background service worker (router)
 
 - [x] **Outlook web** support in the extension (plus an Office.js add-in scaffold — see [OUTLOOK.md](OUTLOOK.md)).
 - [x] Token streaming into the panel for faster perceived responses.
-- [x] Per-contact tone memory (stored locally).
+- [x] ~~Per-contact tone memory (stored locally)~~ — shipped in 0.4, then
+      removed in 0.5.2: keeping a map of correspondent addresses contradicted
+      the "never remembers your email" promise.
 - [x] Harden Gmail DOM reading with [InboxSDK](https://www.inboxsdk.com/)
       (telemetry disabled; legacy selectors kept as automatic fallback).
+- [ ] Multi-provider cloud (BYO key for OpenAI / Gemini alongside Claude):
+      one API adapter per provider, and the extra hosts added as
+      *optional* host permissions requested only when the user picks that
+      provider — the default install keeps today's minimal allowlist.
 - [ ] "Max Trust" cloud tier: open-weight model in a confidential-computing
       (TEE) enclave with remote attestation, à la Apple Private Cloud Compute.
 - [x] Whole-thread summarization (on-device by default — the private
