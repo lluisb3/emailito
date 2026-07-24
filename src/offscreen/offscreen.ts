@@ -63,7 +63,14 @@ function bundledAppConfig(prebuilt: AppConfig): AppConfig {
 async function getEngine(model: string, requestId: string): Promise<MLCEngine> {
   if (engine && loadedModel === model) return engine
 
-  send({ requestId, type: 'LOCAL_STATUS', text: 'Loading on-device model (first run downloads it)…', progress: 0 })
+  // Engine-load progress is tagged with the id of the request CURRENTLY being
+  // served (activeRequestId), not the closure's requestId: if a newer request
+  // queued behind this load (Regenerate during a download), the background
+  // relay only forwards messages matching the newest id — tagging with the
+  // stale id would leave that user staring at a frozen progress bar.
+  const progressTo = () => activeRequestId ?? requestId
+
+  send({ requestId: progressTo(), type: 'LOCAL_STATUS', text: 'Loading on-device model (first run downloads it)…', progress: 0 })
 
   // Switching models: free the old engine's GPU buffers first. Without the
   // unload the old model's VRAM stays allocated in this long-lived document
@@ -82,7 +89,7 @@ async function getEngine(model: string, requestId: string): Promise<MLCEngine> {
     appConfig: bundledAppConfig(prebuiltAppConfig),
     initProgressCallback: (report) => {
       send({
-        requestId,
+        requestId: progressTo(),
         type: 'LOCAL_STATUS',
         text: report.text,
         progress: typeof report.progress === 'number' ? report.progress : undefined,
