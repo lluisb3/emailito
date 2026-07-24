@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; }
+  html, body { width: 440px; height: 280px; overflow: hidden; }
+  body {
+    position: relative;
+    font-family: 'Ubuntu', system-ui, sans-serif;
+    background:
+      radial-gradient(circle at 82% 10%, rgba(55,198,214,0.14), transparent 46%),
+      radial-gradient(circle at 12% 92%, rgba(255,138,76,0.20), transparent 52%),
+      linear-gradient(180deg, #FFF9F4 0%, #FFF1E6 100%);
+  }
+  .logo { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); width: 316px; }
+  .tagline {
+    position: absolute; left: 0; right: 0; top: 178px;
+    text-align: center;
+    font-size: 17.5px; font-weight: 500; color: #4A3F38;
+    letter-spacing: 0.1px;
+  }
+  .tagline b { color: #EF6417; font-weight: 700; }
+  .sub {
+    position: absolute; left: 0; right: 0; top: 208px;
+    text-align: center;
+    font-size: 12.5px; font-weight: 500; color: #98897E;
+    letter-spacing: 0.4px;
+  }
+  .bar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 10px;
+    background: linear-gradient(90deg, #FF8A4C 0%, #EF6417 60%, #D2551A 100%);
+  }
+  .dot { color: #37C6D6; }
+</style>
+</head>
+<body>
+  <img class="logo" src="../branding/emailito-logo.svg" alt="emailito">
+  <div class="tagline">AI email replies — <b>on your device</b></div>
+  <div class="sub">GMAIL <span class="dot">&bull;</span> OUTLOOK <span class="dot">&bull;</span> NO SERVER, NO TRACKING</div>
+  <div class="bar"></div>
+</body>
+</html>
