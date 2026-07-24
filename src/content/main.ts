@@ -74,13 +74,20 @@ const panel = new Panel({
 // Initialise panel mode/tone from saved settings, and keep in sync. The tone is
 // the user's default; they pick per-reply in the panel. emailito deliberately
 // does NOT remember who you reply to or persist any per-contact state.
+//
+// Sync only when the STORED default actually changes: every saveSettings call
+// fires onChanged (e.g. the panel's own cloud-key save), and unconditionally
+// resetting would silently revert the user's in-panel mode/tone picks.
+let storedDefaults: { mode: Mode; tone: Tone } | null = null
 void getSettings().then((s) => {
+  storedDefaults = { mode: s.mode, tone: s.tone }
   panel.setMode(s.mode)
   panel.setTone(s.tone)
 })
 onSettingsChanged((s) => {
-  panel.setMode(s.mode)
-  panel.setTone(s.tone)
+  if (s.mode !== storedDefaults?.mode) panel.setMode(s.mode)
+  if (s.tone !== storedDefaults?.tone) panel.setTone(s.tone)
+  storedDefaults = { mode: s.mode, tone: s.tone }
 })
 
 // Monotonic token: each generate() call claims it, and any older call still
