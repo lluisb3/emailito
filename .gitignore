@@ -18,3 +18,6 @@ npm-debug.log*
 # Env / secrets
 .env
 .env.*
+
+# WebLLM model runtimes (downloaded at build time by scripts/fetch-webllm-wasm.mjs)
+public/webllm-wasm/

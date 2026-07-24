@@ -8,8 +8,9 @@
 // level. A static import would evaluate WebLLM's module code the moment this
 // offscreen document loads, which probes WebGPU and logs "No available adapters"
 // on GPU-less machines before we can guard against it. Type-only import is safe.
-import type { MLCEngine } from '@mlc-ai/web-llm'
+import type { AppConfig, MLCEngine } from '@mlc-ai/web-llm'
 import type { LocalGenerateMessage, OffscreenMessage, ToOffscreenMessage } from '../core/messages'
+import LOCAL_MODEL_IDS from '../core/local-models.json'
 
 // Cache the loaded engine per model so we only pay the (large) load once.
 let engine: MLCEngine | null = null
@@ -38,6 +39,27 @@ function send(msg: OffscreenMessage) {
   chrome.runtime.sendMessage(msg)
 }
 
+/**
+ * WebLLM's prebuiltAppConfig points model_lib at raw.githubusercontent.com —
+ * remotely hosted executable wasm, which the Chrome Web Store's MV3 policy
+ * forbids. The runtimes are downloaded at BUILD time into the package
+ * (scripts/fetch-webllm-wasm.mjs → public/webllm-wasm/), and this rewrites
+ * each model record to load its wasm from inside the extension. Model WEIGHTS
+ * (data, not code) still stream from huggingface.co as before.
+ */
+function bundledAppConfig(prebuilt: AppConfig): AppConfig {
+  const bundled = new Set(LOCAL_MODEL_IDS.flatMap((id) => [id, id.replace('q4f16_1', 'q4f32_1')]))
+  return {
+    ...prebuilt,
+    model_list: prebuilt.model_list
+      .filter((m) => bundled.has(m.model_id))
+      .map((m) => ({
+        ...m,
+        model_lib: chrome.runtime.getURL(`webllm-wasm/${new URL(m.model_lib).pathname.split('/').pop()}`),
+      })),
+  }
+}
+
 async function getEngine(model: string, requestId: string): Promise<MLCEngine> {
   if (engine && loadedModel === model) return engine
 
@@ -45,8 +67,9 @@ async function getEngine(model: string, requestId: string): Promise<MLCEngine> {
 
   // Dynamic import: only pull in the (large) WebLLM bundle once we know a GPU
   // adapter exists — see the note at the top of this file.
-  const { CreateMLCEngine } = await import('@mlc-ai/web-llm')
+  const { CreateMLCEngine, prebuiltAppConfig } = await import('@mlc-ai/web-llm')
   engine = await CreateMLCEngine(model, {
+    appConfig: bundledAppConfig(prebuiltAppConfig),
     initProgressCallback: (report) => {
       send({
         requestId,

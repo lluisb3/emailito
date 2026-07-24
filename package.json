@@ -5,8 +5,9 @@
   "description": "Privacy-first AI email reply assistant that lives inside Gmail. On-device by default; optional bring-your-own-key cloud Claude.",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "dev": "node scripts/fetch-webllm-wasm.mjs && vite",
+    "build": "node scripts/fetch-webllm-wasm.mjs && tsc --noEmit && vite build",
+    "fetch-wasm": "node scripts/fetch-webllm-wasm.mjs",
     "dev:outlook": "vite --config vite.outlook.config.ts",
     "build:outlook": "tsc --noEmit && vite build --config vite.outlook.config.ts",
     "preview": "vite preview",
