@@ -44,6 +44,11 @@ export async function generateCloud(
       model: opts.model,
       max_tokens: 2048,
       stream: true,
+      // Without this, claude-sonnet-5 runs adaptive thinking by default; the
+      // invisible thinking tokens count against max_tokens (silent pause, then
+      // a truncated draft on complex threads). Short-form drafting doesn't
+      // need it. Accepted by every model in the settings dropdown.
+      thinking: { type: 'disabled' },
       system: opts.system,
       messages: [{ role: 'user', content: opts.user }],
     }),
