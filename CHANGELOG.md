@@ -5,6 +5,17 @@ All notable changes to emailito are documented here. Versions follow
 `main`, **patch** for bug-fixes, and **1.0.0** when emailito is published to
 the Chrome Web Store.
 
+## [0.8.2] — 2026-07-24
+
+- **"Cloud" mode is now called "Claude"** everywhere in the UI (panel mode
+  button, setup card, settings) — the mode has always been Claude-only, and
+  the brand name says more than "Cloud". The setup card and settings still
+  state clearly that Claude runs in the cloud and the email goes to
+  Anthropic.
+- **Clearer key requirements:** the setup card and settings now note that
+  Claude mode needs API credit at console.anthropic.com, which is separate
+  from a Claude.ai / Claude Code subscription.
+
 ## [0.8.1] — 2026-07-24
 
 Fixes from a full code + security review ahead of the Chrome Web Store
