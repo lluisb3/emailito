@@ -1,0 +1,193 @@
+# Chrome Web Store listing — emailito
+
+Everything to paste into the Developer Dashboard, field by field. Character
+limits are the dashboard's. Keep every claim here in sync with the manifest
+and CHANGELOG — reviewers cross-check.
+
+---
+
+## Store listing tab
+
+### Name (from manifest)
+
+> emailito
+
+### Summary (≤132 chars — this is the manifest `description`, shown in search)
+
+> Write email replies with AI that never remembers your email. On-device by
+> default; optional bring-your-own-key cloud.
+
+### Category
+
+**Productivity › Tools** (alternative: Workflow & Planning)
+
+### Detailed description
+
+```
+Draft replies and summarize threads in Gmail and Outlook web — with AI that
+runs on YOUR device.
+
+Most AI email tools send every message you open to their servers. emailito
+is built the other way around: the model runs locally, the extension has no
+server, no account, no analytics, and no memory of your email.
+
+WHAT IT DOES
+• Draft a reply for the open email: tell it what to say ("politely decline,
+  propose next Tuesday") and pick a tone — professional, friendly, concise,
+  warm, formal, or direct.
+• Summarize the whole thread: overview, key points, and action items for
+  long conversations — the private alternative to cloud AI overviews.
+• Insert the draft straight into the reply box, or copy it. You always
+  review before sending.
+
+THREE ENGINES — YOU CHOOSE WHERE YOUR EMAIL GOES
+• Browser (default when your device supports it): a compact model runs
+  inside Chrome on your GPU via WebGPU. Your email never leaves the machine.
+• Ollama: use the Ollama app on your computer for bigger, better local
+  models. Still fully on-device.
+• Cloud (opt-in): bring your own Anthropic API key to use Claude. Only in
+  this mode does email content go to a server — Anthropic's, directly, with
+  your key. There is no emailito server in the path, ever. You get a clear
+  disclosure before the first cloud request.
+
+PRIVACY, ENFORCED — NOT JUST PROMISED
+• No account. No sign-up. No telemetry. No analytics.
+• Nothing about your email is stored: no history, no per-contact profiles.
+  Drafts exist only in the panel until you insert or discard them.
+• The extension's own security policy (CSP) allowlists the few hosts it can
+  technically reach — so "your email never leaves this machine" in the
+  on-device modes is enforced by the browser, not just by our code.
+• No mail-account OAuth scopes, no mail APIs: emailito only reads the email
+  already rendered on your screen.
+• Open source: github.com/lluisb3/emailito
+
+WORKS WITH
+Gmail (mail.google.com) and Outlook on the web (outlook.office.com,
+outlook.live.com, outlook.cloud.microsoft).
+
+REQUIREMENTS
+• Browser engine: a WebGPU-capable machine (first use downloads the model,
+  ~1 GB, cached by the browser).
+• Ollama engine: the free Ollama app running locally.
+• Cloud engine: your own Anthropic API key (console.anthropic.com).
+
+Your email is yours. emailito keeps it that way.
+```
+
+---
+
+## Privacy practices tab
+
+### Single purpose description
+
+> emailito drafts email replies and summarizes email threads inside Gmail
+> and Outlook web using AI, processing the email on the user's own device by
+> default (optional user-keyed cloud mode).
+
+### Permission justifications
+
+**storage**
+
+> Saves the user's settings locally: chosen engine (on-device or cloud),
+> default tone, name/signature for sign-offs, Ollama server URL and model,
+> and — only if the user opts into cloud mode — their own Anthropic API key.
+> Stored in chrome.storage.local on the device only; nothing is synced or
+> transmitted to the developer. No email content is ever stored.
+
+**offscreen**
+
+> Runs the on-device language model (WebLLM over WebGPU) in an offscreen
+> document. The model needs a document context with WebGPU access, which the
+> MV3 service worker does not provide. Inference happens entirely in this
+> offscreen document so email content processed on-device never touches the
+> network.
+
+**scripting**
+
+> Injects the bundled InboxSDK page script (pageWorld.js, packaged in the
+> extension) into Gmail's MAIN world. InboxSDK is the maintained open-source
+> library the extension uses to read the open thread and compose box
+> reliably as Gmail's markup changes. Used exclusively on mail.google.com;
+> the injected file ships inside the package (no remote code).
+
+**Host permission: https://mail.google.com/***
+
+> Required by chrome.scripting for the InboxSDK page-script injection above,
+> and by the content script that shows the drafting panel, reads the email
+> thread the user has open on screen, and inserts the drafted reply into the
+> compose box. The extension uses no Gmail APIs or OAuth scopes — it only
+> reads what is already rendered on the page.
+
+**Host permissions: https://outlook.office.com/*, https://outlook.live.com/*, https://outlook.cloud.microsoft/*** (content-script matches)
+
+> The content script runs on Outlook on the web to provide the same feature
+> set as on Gmail: show the panel, read the open email thread from the page,
+> and insert the drafted reply into the compose box.
+
+**Host permission: https://api.anthropic.com/***
+
+> Used only in the optional, opt-in Cloud mode, where the user supplies
+> their own Anthropic API key: the open thread is sent directly from the
+> browser to Anthropic's Messages API to generate the draft. No developer
+> server is in the path. Never contacted in the default on-device modes —
+> additionally enforced by the extension's CSP connect-src allowlist.
+
+**Host permissions: http://localhost/*, http://127.0.0.1/***
+
+> Lets the extension talk to the Ollama app running on the user's own
+> machine (default http://localhost:11434) for the local-app engine.
+> Loopback only — the extension refuses non-localhost Ollama URLs, so email
+> content in this mode stays on the device.
+
+### Remote code
+
+**Answer: "No, I am not using remote code."**
+
+All executable code — JavaScript and the WebLLM WebAssembly model runtimes —
+ships inside the package (the .wasm runtimes are bundled at build time under
+`webllm-wasm/`). The on-device model **weights** are downloaded from
+huggingface.co on first use: these are data files (tensors), not executable
+code, and are cached by the browser. If a reviewer asks about
+`wasm-unsafe-eval` in the CSP: it is required for the browser to instantiate
+the *bundled* wasm in extension pages; every wasm byte instantiated is
+packaged in the CRX.
+
+### Data usage disclosures (checkboxes)
+
+Chrome counts data as "collected" when it is transmitted off the device.
+Recommended declarations:
+
+| Category | Declare? | Why |
+|---|---|---|
+| Website content | **Yes** | The email thread is read from the page; in opt-in Cloud mode it is transmitted to Anthropic's API at the user's request. (On-device modes transmit nothing.) |
+| Authentication information | **Yes** | The user's own Anthropic API key is sent to api.anthropic.com to authenticate their cloud requests. Stored locally; never sent to the developer. |
+| PII / financial / health / location / web history / user activity / communications metadata | No | Not collected or transmitted. (Email content is covered under "Website content"; the extension keeps no history and has no analytics.) |
+
+Certifications (all three must be tickable, and are):
+
+- ✅ Not sold to third parties, outside of approved use cases
+- ✅ Not used or transferred for purposes unrelated to the item's single purpose
+- ✅ Not used or transferred to determine creditworthiness or for lending
+
+### Privacy policy URL
+
+Required (the extension handles user email content). Suggestion: a
+`PRIVACY.md` in the GitHub repo, linked as
+`https://github.com/lluisb3/emailito/blob/main/PRIVACY.md` — still to be
+written.
+
+---
+
+## Submission notes (not pasted anywhere — for us)
+
+- Package: zip the contents of `dist/` after `npm run build` (~71 MB — well
+  under the 2 GB limit; upload just takes a minute).
+- The review-facing story is strong: no remote code, least-privilege
+  permissions, CSP-enforced network allowlist, on-device default, BYO key.
+  Keep the listing claims exactly aligned with it — never claim
+  "end-to-end encrypted" (it isn't; cloud mode processes plaintext at
+  Anthropic per their API terms).
+- Screenshots needed (1280×800 or 640×400, up to 5): panel over Gmail with
+  a drafted reply; the engine picker (Auto/Browser/Ollama/Cloud); thread
+  summary; settings page; the cloud disclosure card (shows privacy candor).
+- Small promo tile 440×280 required; marquee 1400×560 optional.
