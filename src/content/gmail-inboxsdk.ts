@@ -180,5 +180,11 @@ export function createGmailAdapter(): MailAdapter {
       insertDraftInto(box, text)
       return ctl.all ? 'opened-reply-all' : 'opened-reply'
     },
+    insertTarget: () => {
+      if ((compose && !compose.destroyed) || findComposeBox()) return 'open-box'
+      const ctl = findReplyControl()
+      if (!ctl) return 'none'
+      return ctl.all ? 'opens-reply-all' : 'opens-reply'
+    },
   }
 }

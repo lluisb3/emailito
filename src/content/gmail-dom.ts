@@ -75,4 +75,5 @@ export const gmailAdapter: MailAdapter = {
   // Auto-opening a reply lives in the hybrid adapter (gmail-inboxsdk); this
   // floor only inserts into a box that is already open.
   insertIntoCompose: async (text) => (insertIntoCompose(text) ? 'inserted' : 'failed'),
+  insertTarget: () => (findComposeBox() ? 'open-box' : 'none'),
 }

@@ -3,6 +3,7 @@
 // calls back into the caller for "generate" and "insert".
 
 import type { Mode, Task, Tone } from '../core/types'
+import type { InsertTarget } from './adapter'
 
 const TONES: Tone[] = ['professional', 'friendly', 'concise', 'warm', 'formal', 'direct']
 
@@ -204,8 +205,6 @@ export class Panel {
           <select data-el="tone">${TONES.map((t) => `<option value="${t}">${t}</option>`).join('')}</select>
           <button class="primary" data-el="gen">Generate reply</button>
           <button class="secondary" data-el="summarize">Summarize thread</button>
-          <div class="status" data-el="status"></div>
-          <div class="bar" data-el="bar"><i data-el="barfill"></i></div>
           <div class="out" data-el="out">
             <label data-el="outlabel">Draft (edit freely)</label>
             <textarea data-el="outtext" style="min-height:150px"></textarea>
@@ -216,6 +215,12 @@ export class Panel {
               <button class="insert" data-act="insert">Insert into reply</button>
             </div>
           </div>
+          <!-- Status sits BELOW the output block: while nothing is generated the
+               block is hidden and the status reads directly under the buttons;
+               once a draft is shown, insert feedback lands next to the Insert
+               button that caused it instead of scrolled away above the draft. -->
+          <div class="status" data-el="status"></div>
+          <div class="bar" data-el="bar"><i data-el="barfill"></i></div>
           <div class="note" data-el="note"></div>
         </div>
         <div class="cloudsetup" data-el="cloudsetup">
@@ -323,6 +328,19 @@ export class Panel {
     this.outLabel.textContent = task === 'summary' ? 'Summary' : 'Draft (edit freely)'
     // Inserting a summary into a reply box makes little sense — hide the action.
     this.insertBtn.style.display = task === 'summary' ? 'none' : ''
+  }
+
+  /**
+   * Label the Insert button with what clicking it will actually do, so an
+   * auto-opened reply-to-all is announced BEFORE the click, not after.
+   */
+  setInsertTarget(target: InsertTarget) {
+    this.insertBtn.textContent =
+      target === 'opens-reply-all'
+        ? 'Insert into reply (Reply all)'
+        : target === 'opens-reply'
+          ? 'Insert into reply (Reply)'
+          : 'Insert into reply'
   }
 
   private setModeWithNote(mode: Mode) {

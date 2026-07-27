@@ -102,4 +102,5 @@ export const outlookAdapter: MailAdapter = {
   // No auto-open on Outlook yet (OWA's obfuscated DOM makes the reply control
   // too brittle to click blindly); inserts only into an already-open box.
   insertIntoCompose: async (text) => (insertIntoCompose(text) ? 'inserted' : 'failed'),
+  insertTarget: () => (findComposeBox() ? 'open-box' : 'none'),
 }

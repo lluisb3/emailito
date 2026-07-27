@@ -33,20 +33,25 @@ const panel = new Panel({
     if (!text.trim()) return
     void (async () => {
       const outcome = await adapter.insertIntoCompose(text)
+      // The Insert button label already announced reply-all BEFORE the click
+      // (setInsertTarget), so the confirmations can stay short.
       if (outcome === 'inserted') {
         panel.setStatus('Inserted into your reply ✓')
       } else if (outcome === 'opened-reply-all') {
-        // The auto-opened reply is ALWAYS reply-to-all — said explicitly every
-        // time so replying to just one person is a conscious edit, not a slip.
-        panel.setStatus('Opened a reply to ALL recipients and inserted ✓ — trim the To/Cc line if you mean just one person.')
+        panel.setStatus('Opened Reply all and inserted ✓ — check the To/Cc line.')
       } else if (outcome === 'opened-reply') {
         panel.setStatus('Opened a reply and inserted ✓')
       } else {
         void navigator.clipboard.writeText(text)
         panel.setStatus('No open reply box — copied to clipboard instead. Click Reply, then Insert.')
       }
+      // A reply box is open now (or state changed) — relabel the Insert button.
+      panel.setInsertTarget(adapter.insertTarget())
     })()
   },
+  // Keep the Insert button's label honest each time the panel comes up — the
+  // reply box / reply-all situation can change while the panel was closed.
+  onOpened: () => panel.setInsertTarget(adapter.insertTarget()),
   onCopy: (text) => {
     if (!text.trim()) return
     void navigator.clipboard.writeText(text)
@@ -201,6 +206,9 @@ async function generate(task: Task, instruction: string, tone: Tone, mode: Mode)
         res.truncated,
       )
       panel.showResult(res.text)
+      // The draft (and its Insert button) just became visible — label the
+      // button with what inserting will do (open Reply all, plain Reply, …).
+      panel.setInsertTarget(adapter.insertTarget())
       currentPort = null
       port.disconnect()
     } else if (res.type === 'ERROR') {

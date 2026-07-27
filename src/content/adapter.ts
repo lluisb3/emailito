@@ -24,7 +24,24 @@ export interface MailAdapter {
    * can tell the user — especially that an auto-opened reply is a reply to ALL.
    */
   insertIntoCompose(text: string): Promise<InsertOutcome>
+  /**
+   * What insertIntoCompose would do right now, without doing it. Cheap and
+   * side-effect free — the panel uses it to label the Insert button ("opens
+   * Reply all") BEFORE the click, so the user knows what they're triggering.
+   */
+  insertTarget(): InsertTarget
 }
+
+/** What an insert would do right now (predicted, may go stale — a hint only). */
+export type InsertTarget =
+  /** A reply box is already open; insert goes straight in. */
+  | 'open-box'
+  /** Insert would click the client's Reply-all control first. */
+  | 'opens-reply-all'
+  /** Insert would click the client's plain Reply control first. */
+  | 'opens-reply'
+  /** Nothing to insert into or open — insert would fall back to the clipboard. */
+  | 'none'
 
 /** Where insertIntoCompose landed the draft. */
 export type InsertOutcome =
