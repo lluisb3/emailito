@@ -146,6 +146,15 @@ export class Panel {
     // Closed so the mail page's own scripts can't reach into the panel via
     // host.shadowRoot and read the draft or the (pre-filled) API key input.
     this.root = host.attachShadow({ mode: 'closed' })
+    // Key events from inside the panel cross the shadow boundary retargeted to
+    // this bare <div> host, so Gmail's document-level shortcut handler can't
+    // see they came from a text field. With Gmail keyboard shortcuts enabled
+    // it runs the letters as shortcuts and preventDefaults them — typing in
+    // the panel silently drops o/l/a/e/… (and `e` can archive the thread).
+    // Keyboard events therefore never leave the panel.
+    for (const type of ['keydown', 'keypress', 'keyup'] as const) {
+      host.addEventListener(type, (e) => e.stopPropagation())
+    }
     this.render()
   }
 
