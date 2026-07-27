@@ -385,7 +385,9 @@ export class Panel {
   showResult(text: string) {
     this.outWrap.classList.add('show')
     this.outText.value = text
-    this.outText.scrollTop = this.outText.scrollHeight
+    // While streaming we follow the tail (appendChunk); once the text is
+    // final, jump back to the top so the user reads from the beginning.
+    this.outText.scrollTop = 0
   }
 
   /**
