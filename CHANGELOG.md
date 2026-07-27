@@ -5,6 +5,17 @@ All notable changes to emailito are documented here. Versions follow
 `main`, **patch** for bug-fixes, and **1.0.0** when emailito is published to
 the Chrome Web Store.
 
+## [0.9.0] — 2026-07-27
+
+- **New feature:** "Insert into reply" now opens the reply box for you when
+  none is open: it clicks Gmail's own Reply-all control (plain Reply when the
+  thread has a single counterpart), waits for the editor and inserts the
+  draft. An auto-opened reply is **always reply-to-all** on multi-recipient
+  threads, and the status line says so every time — trim the To/Cc line if you
+  mean to answer one person. No new permissions involved; the extension only
+  clicks Gmail's own buttons. On Outlook the previous behavior (clipboard
+  fallback) is kept for now.
+
 ## [0.8.5] — 2026-07-27
 
 - **Bug-fix:** typing in the panel's text fields dropped every letter that is
