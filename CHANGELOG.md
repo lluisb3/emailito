@@ -5,6 +5,18 @@ All notable changes to emailito are documented here. Versions follow
 `main`, **patch** for bug-fixes, and **1.0.0** when emailito is published to
 the Chrome Web Store.
 
+## [0.9.1] — 2026-07-27
+
+- **UX:** the Insert button now announces what it will do *before* the click:
+  it reads "Insert into reply (Reply all)" when inserting will open a
+  reply-to-all, "(Reply)" when the thread has a single counterpart, and plain
+  "Insert into reply" when a reply box is already open. The label refreshes
+  when the panel opens, when a draft is ready, and after each insert.
+- **UX:** the status line moved below the draft and its action buttons, so
+  insert feedback appears next to the Insert button instead of above the
+  draft; the post-insert reply-all message is shorter now that the button
+  label carries the warning.
+
 ## [0.9.0] — 2026-07-27
 
 - **New feature:** "Insert into reply" now opens the reply box for you when
