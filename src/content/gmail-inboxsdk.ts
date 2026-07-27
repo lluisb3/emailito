@@ -13,7 +13,7 @@ import type { ComposeView, ThreadView } from '@inboxsdk/core'
 import type { ThreadMessage } from '../core/types'
 import type { MailAdapter } from './adapter'
 import { insertDraftInto } from './compose-insert'
-import { gmailAdapter as legacy } from './gmail-dom'
+import { findComposeBox, gmailAdapter as legacy } from './gmail-dom'
 
 // Registered InboxSDK app id (free, identifies the extension to the SDK only —
 // no account, no data association; telemetry is disabled below regardless).
@@ -104,6 +104,36 @@ async function sdkFullThread(): Promise<ThreadMessage[]> {
 }
 
 /**
+ * The bottom-of-thread reply controls (`span.ams`). Text and aria-labels are
+ * localized, so language-independent handles only: the obfuscated-but-
+ * years-stable classes (`bkI` reply-all, `bkH` reply) first, position as the
+ * floor — with three controls the order is Reply · Reply all · Forward, with
+ * two it is Reply · Forward. Prefers Reply-all whenever the thread has one
+ * (the user's chosen default; the panel says so out loud after inserting).
+ */
+function findReplyControl(): { el: HTMLElement; all: boolean } | null {
+  const btns = Array.from(document.querySelectorAll<HTMLElement>('span.ams')).filter(
+    (el) => el.offsetParent !== null || el.getClientRects().length,
+  )
+  if (!btns.length) return null
+  const replyAll = btns.find((b) => b.classList.contains('bkI')) ?? (btns.length >= 3 ? btns[1] : null)
+  if (replyAll) return { el: replyAll, all: true }
+  return { el: btns.find((b) => b.classList.contains('bkH')) ?? btns[0], all: false }
+}
+
+/** After clicking a reply control, wait for the inline compose editor. */
+async function waitForComposeBox(timeoutMs = 3000): Promise<HTMLElement | null> {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    if (compose && !compose.destroyed) return compose.getBodyElement()
+    const box = findComposeBox()
+    if (box) return box
+    await new Promise((r) => setTimeout(r, 150))
+  }
+  return null
+}
+
+/**
  * Hybrid Gmail adapter: InboxSDK first, legacy selectors as fallback. Each call
  * prefers the SDK's answer and falls back when it has none, so a partial SDK
  * failure degrades to exactly today's behavior instead of a hard break.
@@ -133,12 +163,22 @@ export function createGmailAdapter(): MailAdapter {
       }
       return legacy.getThread()
     },
-    insertIntoCompose: (text) => {
+    insertIntoCompose: async (text) => {
+      // A reply box is already open: insert there (SDK view, selector fallback).
       if (compose && !compose.destroyed) {
         insertDraftInto(compose.getBodyElement(), text)
-        return true
+        return 'inserted'
       }
-      return legacy.insertIntoCompose(text)
+      if ((await legacy.insertIntoCompose(text)) === 'inserted') return 'inserted'
+      // None open — click Gmail's own Reply-all (or Reply) control and wait for
+      // the inline editor to materialize. Opens the compose UI, never sends.
+      const ctl = findReplyControl()
+      if (!ctl) return 'failed'
+      ctl.el.click()
+      const box = await waitForComposeBox()
+      if (!box) return 'failed'
+      insertDraftInto(box, text)
+      return ctl.all ? 'opened-reply-all' : 'opened-reply'
     },
   }
 }

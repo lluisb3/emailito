@@ -31,12 +31,21 @@ const panel = new Panel({
   },
   onInsert: (text) => {
     if (!text.trim()) return
-    if (adapter.insertIntoCompose(text)) {
-      panel.setStatus('Inserted into your reply ✓')
-    } else {
-      void navigator.clipboard.writeText(text)
-      panel.setStatus('No open reply box — copied to clipboard instead. Click Reply, then Insert.')
-    }
+    void (async () => {
+      const outcome = await adapter.insertIntoCompose(text)
+      if (outcome === 'inserted') {
+        panel.setStatus('Inserted into your reply ✓')
+      } else if (outcome === 'opened-reply-all') {
+        // The auto-opened reply is ALWAYS reply-to-all — said explicitly every
+        // time so replying to just one person is a conscious edit, not a slip.
+        panel.setStatus('Opened a reply to ALL recipients and inserted ✓ — trim the To/Cc line if you mean just one person.')
+      } else if (outcome === 'opened-reply') {
+        panel.setStatus('Opened a reply and inserted ✓')
+      } else {
+        void navigator.clipboard.writeText(text)
+        panel.setStatus('No open reply box — copied to clipboard instead. Click Reply, then Insert.')
+      }
+    })()
   },
   onCopy: (text) => {
     if (!text.trim()) return

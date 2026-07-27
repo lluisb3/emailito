@@ -18,6 +18,21 @@ export interface MailAdapter {
    * same result as getThread() where full loading isn't possible.
    */
   getFullThread(): Promise<ThreadMessage[]>
-  /** Insert the draft into an open reply box; false if none is open. */
-  insertIntoCompose(text: string): boolean
+  /**
+   * Insert the draft into a reply box, opening one first if none is open (where
+   * the client supports it). The outcome says where the draft landed so the UI
+   * can tell the user — especially that an auto-opened reply is a reply to ALL.
+   */
+  insertIntoCompose(text: string): Promise<InsertOutcome>
 }
+
+/** Where insertIntoCompose landed the draft. */
+export type InsertOutcome =
+  /** A reply box was already open; inserted there. */
+  | 'inserted'
+  /** No box was open: clicked the client's own Reply-all control, then inserted. */
+  | 'opened-reply-all'
+  /** No box was open and the thread has a single counterpart: clicked plain Reply. */
+  | 'opened-reply'
+  /** No box open and none could be opened — nothing was inserted. */
+  | 'failed'
