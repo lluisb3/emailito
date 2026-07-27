@@ -5,6 +5,13 @@ All notable changes to emailito are documented here. Versions follow
 `main`, **patch** for bug-fixes, and **1.0.0** when emailito is published to
 the Chrome Web Store.
 
+## [0.9.2] — 2026-07-27
+
+- **Bug-fix:** the Drafting preferences examples on the settings page no longer
+  use the developer's real name and personal details. "Your name" now shows
+  `e.g. John Smith` and the signature box shows a generic `Best regards, / John
+  Smith / Emailito Inc.` placeholder.
+
 ## [0.9.1] — 2026-07-27
 
 - **UX:** the Insert button now announces what it will do *before* the click:
