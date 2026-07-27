@@ -141,14 +141,9 @@ export function buildUserPrompt(req: DraftRequest): string {
   ]
 
   if (req.task === 'summary') {
-    return [
-      ...header,
-      instruction
-        ? `The user wants the summary to focus on: ${instruction}`
-        : 'Summarize this thread.',
-      '',
-      'Write the summary now.',
-    ].join('\n')
+    // No instruction here on purpose: the panel's free-text field steers
+    // REPLIES ("what should the reply say?") and would skew a summary.
+    return [...header, 'Summarize this thread.', '', 'Write the summary now.'].join('\n')
   }
 
   const tone = TONE_GUIDE[req.tone] ?? TONE_GUIDE.professional

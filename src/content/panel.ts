@@ -299,7 +299,10 @@ export class Panel {
       this.setTask('summary')
       this.cb.onGenerate({
         task: 'summary',
-        instruction: this.instruction.value,
+        // Deliberately NOT this.instruction.value: that field is "What should
+        // the reply say?" — reply steering. Feeding it into the summary skews
+        // it ("the user wants option A…") instead of summarizing the thread.
+        instruction: '',
         tone: this.toneSel.value as Tone,
         mode: this.mode,
       })

@@ -39,8 +39,9 @@ export interface DraftRequest {
   subject: string
   thread: ThreadMessage[]
   /**
-   * Free-text steer from the user. For replies: what to say ("politely decline,
-   * suggest next week"). For summaries: an optional focus ("just the deadlines").
+   * Free-text steer from the user — what the reply should say ("politely
+   * decline, suggest next week"). Empty for summaries: the field is
+   * reply-steering and would skew a summary, so the panel never sends it.
    */
   instruction: string
   /** Reply tone; ignored for summaries. */
