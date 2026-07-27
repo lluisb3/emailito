@@ -1,7 +1,7 @@
 {
   "name": "emailito",
   "private": true,
-  "version": "0.8.4",
+  "version": "0.8.5",
   "description": "Privacy-first AI email reply assistant that lives inside Gmail. On-device by default; optional bring-your-own-key cloud Claude.",
   "type": "module",
   "scripts": {

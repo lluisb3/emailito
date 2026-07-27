@@ -5,6 +5,14 @@ All notable changes to emailito are documented here. Versions follow
 `main`, **patch** for bug-fixes, and **1.0.0** when emailito is published to
 the Chrome Web Store.
 
+## [0.8.5] — 2026-07-27
+
+- **Bug-fix:** typing in the panel's text fields dropped every letter that is
+  a Gmail keyboard shortcut (o, l, a, e, c, r, Space, …) when Gmail's
+  shortcuts are enabled — Gmail saw the keystrokes as retargeted events from
+  the panel's shadow host and ran them as shortcuts (which could even archive
+  the open thread). Keyboard events now stay inside the panel.
+
 ## [0.8.4] — 2026-07-24
 
 - **Bug-fix:** "Summarize thread" no longer feeds the "What should the reply
