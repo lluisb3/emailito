@@ -5,6 +5,15 @@ All notable changes to emailito are documented here. Versions follow
 `main`, **patch** for bug-fixes, and **1.0.0** when emailito is published to
 the Chrome Web Store.
 
+## [0.8.4] — 2026-07-24
+
+- **Bug-fix:** "Summarize thread" no longer feeds the "What should the reply
+  say?" text into the summary — that field steers replies, and it was skewing
+  summaries ("the user wants option A…") instead of summarizing the thread.
+- **UX:** when a long draft or summary finishes, the output box now scrolls
+  back to the top so you read from the beginning (it still follows the tail
+  while streaming).
+
 ## [0.8.3] — 2026-07-24
 
 - **Bug-fix:** clicking "Insert into reply" twice (e.g. after a Regenerate)
