@@ -5,6 +5,53 @@ All notable changes to emailito are documented here. Versions follow
 `main`, **patch** for bug-fixes, and **1.0.0** when emailito is published to
 the Chrome Web Store.
 
+The **0.9.x** line is reserved for getting that submission ready — fixes,
+listing assets and launch polish only. New feature work resumes at 0.10.0
+after the extension is in the store.
+
+## [0.9.3] — 2026-08-03
+
+- **Bug-fix:** the on-device (Browser) engine could break permanently until the
+  extension was reloaded. When the WebGPU device was lost — driver reset, VRAM
+  pressure, sleep/wake, Chrome's experimental Linux Vulkan backend — the
+  disposed engine stayed cached, so every later draft failed with "Object has
+  already been disposed". A lost device is now recognised, the engine dropped,
+  and the model reloaded once automatically (before the first token only, so a
+  retry can't append a second draft to a partial one).
+- **Bug-fix:** the panel could hang on "Starting on-device model…" forever with
+  no error. Three causes, all closed: a rejected promise in the offscreen
+  document's request queue stopped every later generation from running at all;
+  `navigator.gpu.requestAdapter()` can hang without ever rejecting on a wedged
+  WebGPU stack, so it is now raced against a timeout in both the offscreen
+  document and the `auto` capability probe; and the background now gives the
+  on-device engine a deadline to show any sign of life before reporting that it
+  is unreachable. WebGPU failures also get their own messages now — missing,
+  unavailable and unresponsive are no longer one generic string.
+- **Bug-fix:** drafts from small on-device models could open with the sign-off
+  ("Best regards, / <name>") followed by the subject line, with the actual
+  reply underneath. The reply prompt used to *end* with a literal sign-off
+  example, which a 1B model simply continued; it now ends with an instruction
+  about ordering instead. `sanitizeDraft` also strips a sign-off or subject
+  line left above the body, guarded so it can't eat a reply that legitimately
+  opens with "Thanks," or one that is only a sign-off.
+- **Bug-fix:** drafts could come back wrapped in quotation marks, mirroring the
+  `"""` fence the prompt puts around the email thread. The prompt now forbids
+  it and the sanitiser unwraps a quoted or code-fenced draft — only when the
+  marks wrap the whole thing, so a reply that quotes a phrase keeps its quotes.
+- **Bug-fix:** the reply prompt never asked for any layout, so smaller models
+  returned one run-on paragraph with the greeting and closing inline. It now
+  specifies real line breaks, and the in-browser engine applies a mild
+  frequency penalty to stop small models restating the same clause.
+- **Change:** the default on-device model is now **Qwen 2.5 3B** (~2 GB
+  download, ~3 GB VRAM) instead of Llama 3.2 1B. The 1B was chosen to run
+  anywhere, but it repeats itself, flattens the layout and drifts on facts —
+  a poor first impression of the engine the listing leads with. Qwen 2.5 at
+  this size covers far more languages than Llama 3.2's official eight, which
+  matters because the prompt asks the model to match the language of the
+  incoming mail. 7B and 8B remain one click away in settings, and the 1B is
+  still there as a fallback for weak GPUs. Existing installs keep whatever
+  model they have saved; change it in settings to pick up the new default.
+
 ## [0.9.2] — 2026-07-27
 
 - **Bug-fix:** the Drafting preferences examples on the settings page no longer
