@@ -125,7 +125,7 @@ async function generate() {
         )
       ).text
     }
-    draftEl().value = sanitizeDraft(text, settings.userName)
+    draftEl().value = sanitizeDraft(text, settings.userName, msg.subject)
     setStatus('Draft ready — review, then Insert into reply.')
   } catch (e) {
     setStatus(e instanceof Error ? e.message : String(e), true)

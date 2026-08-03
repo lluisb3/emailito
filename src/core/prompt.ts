@@ -38,27 +38,132 @@ export function buildSystemPrompt(opts: { task?: Task; userName?: string; signat
     INJECTION_GUARD,
     // Placeholders are the #1 problem: forbid them explicitly and give a concrete alternative.
     'NEVER write bracketed placeholders such as [Name], [Your Name], [Recipient], or [Company]. If you do not know the recipient\'s name, open with a neutral greeting like "Hello,".',
+    // Small models otherwise emit one run-on paragraph with the greeting and
+    // closing buried inline — technically a reply, but nothing anyone would send.
+    'Lay it out as a real email using actual line breaks: the greeting on its own line, a blank line, the body in short paragraphs, a blank line, then the closing. Never run the whole reply together as a single paragraph.',
+    // The user prompt fences the thread in """ so its contents can't steer the
+    // model; small models copy that framing onto their own output and hand back
+    // the entire reply wrapped in quotes.
+    'Output the raw text of the email only. Do not wrap your reply in quotation marks, and do not put it in a code block.',
   ]
 
   if (sig) {
     lines.push(`End the email with exactly this signature (verbatim):\n${sig}`)
   } else if (name) {
-    lines.push(`Sign off with the user's real name. End with a closing line and then "${name}" on its own line — for example:\nBest regards,\n${name}`)
+    lines.push(`Sign off with the user's real name: a closing line, then "${name}" on its own line.`)
   } else {
     lines.push('End with a closing like "Best regards," but do NOT add any name after it and never write "[Your Name]".')
   }
 
+  // Ordering rule, and it MUST stay last. A small local model continues from
+  // whatever the prompt ended with, so ending on a literal "Best regards,\n
+  // <name>" example (as this prompt used to) reads to a 1B model as text to
+  // reproduce — it opened drafts with the sign-off, then echoed the subject
+  // line, then finally wrote the body. Closing on an instruction about ORDER
+  // leaves nothing at the boundary that looks like output to copy. The verbatim
+  // signature above is unavoidable, so this line has to come after it.
+  lines.push(
+    'Begin your output with the greeting or the first sentence of the reply body — never with a subject line, a "Subject:" header, or the closing. The closing and signature appear once, at the very end.',
+  )
+
   return lines.join('\n')
+}
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+// Closings that are only ever closings — no one opens an email "Sincerely,".
+// Longest-first so "best regards" wins over the bare "best" alternative.
+const FORMAL_CLOSINGS =
+  'best regards|kind regards|warmest regards|warm regards|yours sincerely|yours truly|best wishes|all the best|sincerely|regards'
+
+// These double as ordinary openers ("Thanks,\n\nThat works for me…"), so on
+// their own they prove nothing — only a following name line makes them a
+// misplaced sign-off.
+const AMBIGUOUS_CLOSINGS = 'many thanks|thank you|thanks|cheers|best'
+
+/**
+ * Unwrap a draft the model quoted or fenced as a whole. The user prompt wraps
+ * the thread in `"""` so its contents can't steer the model, and small models
+ * mirror that framing onto their own output — handing back the entire reply
+ * inside quotes. Only a matched pair around the WHOLE draft is removed: a reply
+ * that legitimately quotes a phrase keeps its quotes, because an inner copy of
+ * the closing mark means the draft merely *starts* with a quotation.
+ */
+function unwrapQuoted(text: string): string {
+  let t = text.trim()
+
+  const fence = /^```[a-z]*\r?\n([\s\S]*?)\r?\n?```$/i.exec(t)
+  if (fence) t = fence[1].trim()
+
+  const pairs: readonly (readonly [string, string])[] = [
+    ['"', '"'],
+    ['“', '”'],
+    ['«', '»'],
+    ["'", "'"],
+  ]
+  for (const [open, close] of pairs) {
+    if (t.length > open.length + close.length && t.startsWith(open) && t.endsWith(close)) {
+      const inner = t.slice(open.length, t.length - close.length)
+      if (!inner.includes(close)) return inner.trim()
+    }
+  }
+  return t
+}
+
+/**
+ * Remove a sign-off the model put at the TOP of the draft. Small local models
+ * echo the closing before writing the body and then still emit a proper closing
+ * at the end, so the leading copy is pure noise.
+ *
+ * Three guards, because a false positive silently eats a real line of someone's
+ * email: an ambiguous closing must be followed by the user's own name to count
+ * as a sign-off at all; the name line is only consumed when it really is the
+ * name; and a substantial body must remain afterwards, otherwise the sign-off
+ * *was* the whole reply and stripping it would blank the draft.
+ */
+function stripLeadingSignoff(text: string, name: string): string {
+  const formal = new RegExp(`^[ \\t]*(?:${FORMAL_CLOSINGS})[ \\t]*,?[ \\t]*\\r?\\n`, 'i').exec(text)
+  const ambiguous = formal ? null : new RegExp(`^[ \\t]*(?:${AMBIGUOUS_CLOSINGS})[ \\t]*,?[ \\t]*\\r?\\n`, 'i').exec(text)
+  const m = formal ?? ambiguous
+  if (!m) return text
+
+  const afterClosing = text.slice(m[0].length)
+  const nameLine = name ? new RegExp(`^[ \\t]*${escapeRe(name)}[ \\t]*,?[ \\t]*\\r?\\n`, 'i').exec(afterClosing) : null
+
+  // "Thanks," alone is an opener, not a stray sign-off — leave it be.
+  if (ambiguous && !nameLine) return text
+
+  const rest = nameLine ? afterClosing.slice(nameLine[0].length) : afterClosing
+  return rest.trim().length >= 40 ? rest : text
+}
+
+/**
+ * Remove a subject line echoed above the body — either labelled ("Subject: …")
+ * or the bare subject text, which is what survives once the bracket stripper
+ * below has eaten a "[Subject]" label. Requires a reasonably long subject so a
+ * terse one ("Hi") can't match an ordinary opening line of the reply.
+ */
+function stripLeadingSubject(text: string, subject: string): string {
+  let t = text.replace(/^[ \t]*subject[ \t]*:[^\n]*\r?\n+/i, '')
+
+  const subj = subject.trim().replace(/^(?:re|fwd?)[ \t]*:[ \t]*/i, '')
+  if (subj.length >= 12) {
+    t = t.replace(new RegExp(`^[ \\t]*(?:re[ \\t]*:[ \\t]*)?${escapeRe(subj)}[ \\t]*\\r?\\n+`, 'i'), '')
+  }
+  return t
 }
 
 /**
  * Safety net for smaller local models that ignore the "no placeholders" rule.
- * Fills the sender placeholder with the user's name (if known) and neutralises
- * recipient-name placeholders. Applied to the final draft, not per-token.
+ * Fills the sender placeholder with the user's name (if known), neutralises
+ * recipient-name placeholders, and drops a sign-off or subject line emitted
+ * above the body. Applied to the final draft, not per-token.
  */
-export function sanitizeDraft(text: string, userName?: string): string {
+export function sanitizeDraft(text: string, userName?: string, subject?: string): string {
   const name = (userName ?? '').trim()
-  let t = text
+  // First: everything below anchors on ^, so a wrapping quote would hide the
+  // greeting, sign-off and subject line from every check that follows.
+  let t = unwrapQuoted(text)
 
   // Sender placeholder → real name (or drop the placeholder line entirely).
   if (name) {
@@ -77,7 +182,13 @@ export function sanitizeDraft(text: string, userName?: string): string {
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 
-  return t
+  // Header junk last: the bracket pass above turns "[Subject] Vacation to …"
+  // into a bare subject line, and a leading sign-off can hide a subject line
+  // behind it — so strip the sign-off first, then re-check for the subject.
+  t = stripLeadingSignoff(t, name)
+  if (subject) t = stripLeadingSubject(t, subject)
+
+  return t.trim()
 }
 
 /**

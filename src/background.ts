@@ -82,7 +82,8 @@ chrome.runtime.onConnect.addListener((port) => {
       const user = buildUserPrompt(msg.request)
       // sanitizeDraft is reply-specific placeholder surgery ([Your Name] etc.);
       // summaries may legitimately contain bracketed text, leave them alone.
-      const finalize = (text: string) => (task === 'summary' ? text.trim() : sanitizeDraft(text, settings.userName))
+      const finalize = (text: string) =>
+        task === 'summary' ? text.trim() : sanitizeDraft(text, settings.userName, msg.request.subject)
 
       // Abort the in-flight request when the content script disconnects the port
       // (the Stop button, or the panel closing).

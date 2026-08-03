@@ -189,6 +189,12 @@ async function streamReply(msg: LocalGenerateMessage, model: string, onChunk: ()
     ],
     temperature: 0.6,
     max_tokens: 2048,
+    // Models this small fall into restating the same clause ("the boat trip is
+    // for two, and the spa session is for two"). A mild frequency penalty
+    // breaks the loop; kept low because a 1B model pushed harder starts
+    // reaching for worse words to avoid repeating good ones. The cloud and
+    // Ollama engines don't need it — Ollama already applies repeat_penalty.
+    frequency_penalty: 0.3,
     stream: true,
   })
 
