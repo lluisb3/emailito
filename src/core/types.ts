@@ -73,8 +73,14 @@ export const DEFAULT_SETTINGS: Settings = {
   mode: 'auto',
   anthropicKey: '',
   cloudModel: 'claude-sonnet-5',
-  // ~1GB, runs on modest GPUs; good enough for short replies. Configurable.
-  localModel: 'Llama-3.2-1B-Instruct-q4f16_1-MLC',
+  // ~2GB download, ~2.9GB VRAM at q4f32 — comfortable on any GPU made in the
+  // last few years, and the smallest model that reliably writes a real email
+  // rather than one run-on paragraph. The 1B below it is a fallback for weak
+  // hardware, not a default: it loops, flattens the layout and drifts on facts.
+  // Qwen2.5 over Llama 3.2 at this size for language coverage — the prompt asks
+  // the model to match the language of the incoming mail, and Llama 3.2 only
+  // officially covers eight. Users with the VRAM can pick 7B/8B in settings.
+  localModel: 'Qwen2.5-3B-Instruct-q4f16_1-MLC',
   ollamaUrl: 'http://localhost:11434',
   // A non-reasoning instruct model: answers directly and fast (reasoning models
   // like qwen3 either think for a long time or leak reasoning into the draft).

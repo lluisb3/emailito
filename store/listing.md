@@ -66,8 +66,9 @@ Gmail (mail.google.com) and Outlook on the web (outlook.office.com,
 outlook.live.com, outlook.cloud.microsoft).
 
 REQUIREMENTS
-• Browser engine: a WebGPU-capable machine (first use downloads the model,
-  ~1 GB, cached by the browser).
+• Browser engine: a WebGPU-capable machine with ~3 GB of free VRAM (first use
+  downloads the model, ~2 GB, cached by the browser). Smaller and larger
+  models are selectable in settings.
 • Ollama engine: the free Ollama app running locally.
 • Claude engine: your own Anthropic API key with API credit
   (console.anthropic.com — separate from a Claude.ai subscription).
@@ -172,17 +173,22 @@ Certifications (all three must be tickable, and are):
 
 ### Privacy policy URL
 
-Required (the extension handles user email content). Suggestion: a
-`PRIVACY.md` in the GitHub repo, linked as
-`https://github.com/lluisb3/emailito/blob/main/PRIVACY.md` — still to be
-written.
+Required (the extension handles user email content). Paste:
+
+> https://github.com/lluisb3/emailito/blob/main/PRIVACY.md
+
+Lives in the repo as `PRIVACY.md`. Keep its claims in sync with the
+"Data usage disclosures" table above — reviewers cross-check the two.
 
 ---
 
 ## Submission notes (not pasted anywhere — for us)
 
-- Package: zip the contents of `dist/` after `npm run build` (~71 MB — well
-  under the 2 GB limit; upload just takes a minute).
+- Package: zip the *contents* of `dist/` after `npm run build` — `manifest.json`
+  must sit at the zip root, not inside a `dist/` folder. ~71 MB unpacked,
+  ~13 MB zipped (well under the 2 GB limit; the bulk is `webllm-wasm/`).
+  Current package: `store/emailito-0.9.3.zip`. Re-zip on every version bump —
+  the uploaded manifest version must match `package.json`.
 - The review-facing story is strong: no remote code, least-privilege
   permissions, CSP-enforced network allowlist, on-device default, BYO key.
   Keep the listing claims exactly aligned with it — never claim
