@@ -20,6 +20,14 @@ import { generateOllama } from './core/ollama'
 
 const OFFSCREEN_PATH = 'src/offscreen/offscreen.html'
 
+/**
+ * How long the offscreen document gets to say anything at all after being
+ * handed a generation, before we declare the on-device engine unreachable.
+ * Generous: it only has to cover the WebGPU adapter probe (capped at 10s in
+ * offscreen.ts) plus the first status message, never the model load itself.
+ */
+const FIRST_REPLY_TIMEOUT_MS = 30_000
+
 let creatingOffscreen: Promise<void> | null = null
 
 async function ensureOffscreen(): Promise<void> {
@@ -111,9 +119,32 @@ chrome.runtime.onConnect.addListener((port) => {
       // restart could collide with the new request's relay.
       const requestId = crypto.randomUUID()
 
+      // sendMessage below resolves when the offscreen document *accepts* the
+      // message, not when it starts working. If it then goes silent — a wedged
+      // WebGPU probe, an engine that never loads — nothing in the relay ever
+      // fires and the panel sits on "Starting on-device model…" with no error
+      // and no way back. Give the first sign of life a deadline; every healthy
+      // path emits a status inside a second, and the adapter probe itself is
+      // capped well under this.
+      let firstReplyTimer: ReturnType<typeof setTimeout> | undefined = setTimeout(() => {
+        firstReplyTimer = undefined
+        chrome.runtime.onMessage.removeListener(relay)
+        post({
+          type: 'ERROR',
+          message:
+            'The on-device engine never responded. WebGPU is likely unavailable or stuck on this machine — ' +
+            'restart Chrome and try again, or switch to Ollama or Claude.',
+        })
+      }, FIRST_REPLY_TIMEOUT_MS)
+      const clearFirstReplyTimer = () => {
+        if (firstReplyTimer) clearTimeout(firstReplyTimer)
+        firstReplyTimer = undefined
+      }
+
       const relay = (m: OffscreenMessage, sender: chrome.runtime.MessageSender) => {
         if (sender.id !== chrome.runtime.id) return // only our own offscreen doc
         if (m.requestId !== requestId) return
+        clearFirstReplyTimer() // the engine is alive; it owns the timeline now
         if (m.type === 'LOCAL_STATUS') post({ type: 'STATUS', text: m.text, progress: m.progress })
         else if (m.type === 'LOCAL_CHUNK') post({ type: 'CHUNK', text: m.text })
         else if (m.type === 'LOCAL_DONE') {
@@ -126,6 +157,7 @@ chrome.runtime.onConnect.addListener((port) => {
       }
       chrome.runtime.onMessage.addListener(relay)
       port.onDisconnect.addListener(() => {
+        clearFirstReplyTimer()
         chrome.runtime.onMessage.removeListener(relay)
         // Stop / panel closed: tell the offscreen doc to cancel, so the GPU
         // isn't left generating a draft nobody will read.
@@ -143,6 +175,7 @@ chrome.runtime.onConnect.addListener((port) => {
           user,
         })
       } catch {
+        clearFirstReplyTimer()
         chrome.runtime.onMessage.removeListener(relay)
         post({
           type: 'ERROR',
