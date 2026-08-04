@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choosing a model — emailito</title>
+<meta name="description" content="Which on-device model to run in emailito, how much VRAM each one needs, and when a bigger model is worth it.">
+<link rel="icon" href="img/icon-128.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap">
+    <a href="./"><img src="img/emailito-logo.svg" alt="emailito"></a>
+    <nav>
+      <a href="./#engines">Engines</a>
+      <a href="./#proof">Privacy</a>
+      <a href="https://github.com/lluisb3/emailito">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="doc">
+  <div class="wrap">
+   <div class="doc-head">
+    <a class="back" href="./">← Back to emailito</a>
+    <h1>Choosing a model</h1>
+    <p class="lede">
+      emailito ships six on-device models and lets you point at Ollama or Claude
+      instead. This is what each one costs in VRAM, what it is actually good at,
+      and when moving up a size is worth the download.
+    </p>
+
+    <div class="pick">
+      <dl>
+        <dt>If you are not sure</dt>
+        <dd>Leave it on the default, <b>Qwen 2.5 3B</b>. It needs about 3 GB of free VRAM, which any GPU from the last few years has, and it writes email you would actually send.</dd>
+
+        <dt>If you have 6 GB or more free</dt>
+        <dd>Switch to <b>Qwen 2.5 7B</b>. It is a different class of writing, not a slightly better version of the 3B — fewer invented details, better structure, noticeably better in languages other than English.</dd>
+
+        <dt>If the Browser engine will not start</dt>
+        <dd>Use <b>Ollama</b> if you already run it, or <b>Claude</b> with your own API key. Both work on machines with no usable WebGPU.</dd>
+      </dl>
+    </div>
+   </div>
+  </div>
+
+  <div class="wrap">
+
+  <section>
+    <h2>Browser engine — the six models</h2>
+    <p class="body">
+      These run inside Chrome on your GPU. The numbers come from the model list
+      the extension actually ships, not from estimates. Two VRAM columns, because
+      which one applies to you depends on your GPU — see the note underneath.
+    </p>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>VRAM (f16)</th>
+            <th>VRAM (f32)</th>
+            <th>What it is good for</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="name"><b>Llama 3.2 1B</b><span>fallback</span></td>
+            <td class="num" data-label="VRAM f16">0.9 GB</td>
+            <td class="num" data-label="VRAM f32">1.1 GB</td>
+            <td class="use">Last resort for weak GPUs. Fast, but it repeats clauses, collapses the reply into one paragraph and gets details wrong. If your GPU cannot manage 3B, Ollama or Claude will serve you better than this.</td>
+          </tr>
+          <tr class="rec">
+            <td class="name"><b>Qwen 2.5 3B</b><span>default</span></td>
+            <td class="num" data-label="VRAM f16">2.4 GB</td>
+            <td class="num" data-label="VRAM f32">2.8 GB</td>
+            <td class="use">The floor for a reply worth sending. Chosen as the default over Llama 3.2 3B for language coverage — it handles mail that is not in English far better.<span class="tag">Recommended</span></td>
+          </tr>
+          <tr>
+            <td class="name"><b>Llama 3.2 3B</b><span>alternative</span></td>
+            <td class="num" data-label="VRAM f16">2.2 GB</td>
+            <td class="num" data-label="VRAM f32">2.9 GB</td>
+            <td class="use">Much the same size and quality in English. Officially covers eight languages, so pick it only if your mail is English and you prefer its tone.</td>
+          </tr>
+          <tr>
+            <td class="name"><b>Phi 3.5 mini</b><span>3.8B</span></td>
+            <td class="num" data-label="VRAM f16">3.6 GB</td>
+            <td class="num" data-label="VRAM f32">5.4 GB</td>
+            <td class="use">Competent and concise. Note the unusually large f32 penalty — on a GPU without f16 shaders this costs nearly as much as the 7B while writing less well.</td>
+          </tr>
+          <tr class="rec">
+            <td class="name"><b>Qwen 2.5 7B</b><span>best on-device</span></td>
+            <td class="num" data-label="VRAM f16">5.0 GB</td>
+            <td class="num" data-label="VRAM f32">5.8 GB</td>
+            <td class="use">What the feature is meant to feel like. Holds a long thread together, invents far less, and handles summaries — which are less forgiving than replies — properly.<span class="tag">Best quality</span></td>
+          </tr>
+          <tr>
+            <td class="name"><b>Llama 3.1 8B</b><span>alternative</span></td>
+            <td class="num" data-label="VRAM f16">4.9 GB</td>
+            <td class="num" data-label="VRAM f32">6.0 GB</td>
+            <td class="use">Comparable to Qwen 7B. Worth trying if you prefer its writing; there is no quality reason to prefer one over the other.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="note note-warn">
+      <b>Which VRAM column applies to you?</b> The models are built for
+      <code>f16</code> shaders. Some GPU drivers expose WebGPU without the
+      <code>shader-f16</code> feature — Chrome on Linux today is the common case —
+      and there the f16 build fails to compile. emailito detects this and
+      automatically substitutes the <code>f32</code> build of the same model:
+      identical quality, roughly 15–25% more VRAM and a larger download. The panel
+      tells you when it makes the switch, so you are never guessing.
+    </p>
+  </section>
+
+  <section>
+    <h2>Does the task change which model you want?</h2>
+    <p class="body">Yes, more than the size difference suggests.</p>
+    <p class="body">
+      <b>Short replies</b> are forgiving. A 3B model handles “thanks, Tuesday
+      works, I will send the file tomorrow” perfectly well.
+    </p>
+    <p class="body">
+      <b>Summaries are not.</b> A summary has to stay faithful to facts spread
+      across a long thread — who owes what, which date was agreed, what the
+      deposit was. Small models blur exactly that kind of detail, and a summary
+      that quietly invents a date is worse than no summary. If you mostly use
+      Summarize thread, the 7B is the one to run.
+    </p>
+    <p class="body">
+      <b>Long threads</b> favour bigger models for the same reason. Every engine
+      caps the thread it sends at roughly 24,000 characters — emailito keeps the
+      first message and as many of the most recent as fit, and marks the gap — so
+      on a very long thread the model is reasoning from an abridged version either
+      way. A larger model does more with that abridgement.
+    </p>
+    <p class="body">
+      <b>Mail that is not in English</b> is where the gap is widest. Qwen 2.5
+      covers far more languages than Llama 3.2's official eight, which is why the
+      default is a Qwen model at both 3B and 7B.
+    </p>
+  </section>
+
+  <section>
+    <h2>How much VRAM do I actually have?</h2>
+    <ul class="checks">
+      <li><b>Any OS</b><span>Open <code>chrome://gpu</code> and look for “GPU0” — it names the adapter, and whether WebGPU is enabled at all.</span></li>
+      <li><b>Windows</b><span>Task Manager → Performance → GPU. “Dedicated GPU memory” is the number that matters.</span></li>
+      <li><b>macOS</b><span>Apple Silicon shares one pool of memory between CPU and GPU, so there is no separate VRAM figure. A 16 GB M-series machine runs the 7B comfortably.</span></li>
+      <li><b>Linux</b><span>Run <code>nvidia-smi</code>, or <code>glxinfo | grep -i memory</code> on other drivers.</span></li>
+    </ul>
+    <p class="note">
+      <b>Free VRAM matters, not total.</b> Other tabs, an external display and the
+      desktop compositor all take a share. If a model fails to load on a card that
+      looks big enough on paper, close some tabs and try again before dropping a
+      size.
+    </p>
+  </section>
+
+  <section>
+    <h2>The first run</h2>
+    <p class="body">
+      The first draft on a new model downloads its weights — about 2 GB for the
+      3B default, around 5 GB for the 7B — and the browser caches them. After
+      that the model loads from cache in seconds and works with no network at
+      all. Switching models in settings downloads the new one; the old one stays
+      cached unless you clear browser storage.
+    </p>
+    <p class="note">
+      Weights are downloaded from huggingface.co. They are data files, not code —
+      the executable part of the engine ships inside the extension package, which
+      is why emailito can honestly answer “no” to the Chrome Web Store's
+      remote-code question.
+    </p>
+  </section>
+
+  <section>
+    <h2>Ollama, if you already run it</h2>
+    <p class="body">
+      Ollama uses your GPU natively rather than through WebGPU, so it fits larger
+      models than the Browser engine and works on machines where WebGPU does not.
+      emailito talks to it over loopback only and refuses any non-localhost URL,
+      so this stays on your machine.
+    </p>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>Model</th><th>Disk</th><th>VRAM</th><th>Quality for email</th></tr>
+        </thead>
+        <tbody>
+          <tr class="rec">
+            <td class="name"><b>qwen2.5:7b</b><span>default</span></td>
+            <td class="num" data-label="Disk">~4.7 GB</td><td class="num" data-label="VRAM">~6 GB</td>
+            <td class="use">The sweet spot — the best quality-per-gigabyte for drafting.<span class="tag">Recommended</span></td>
+          </tr>
+          <tr>
+            <td class="name"><b>llama3.2:3b</b><span>light</span></td>
+            <td class="num" data-label="Disk">~2 GB</td><td class="num" data-label="VRAM">~3–4 GB</td>
+            <td class="use">Fastest, and fine on CPU or a low-RAM machine.</td>
+          </tr>
+          <tr>
+            <td class="name"><b>gemma2:9b</b></td>
+            <td class="num" data-label="Disk">~5.5 GB</td><td class="num" data-label="VRAM">~7 GB</td>
+            <td class="use">Very good, with a notably natural tone.</td>
+          </tr>
+          <tr>
+            <td class="name"><b>qwen2.5:14b</b></td>
+            <td class="num" data-label="Disk">~9 GB</td><td class="num" data-label="VRAM">~10–12 GB</td>
+            <td class="use">Excellent, if you have the card for it.</td>
+          </tr>
+          <tr>
+            <td class="name"><b>qwen2.5:32b</b></td>
+            <td class="num" data-label="Disk">~20 GB</td><td class="num" data-label="VRAM">~20–24 GB</td>
+            <td class="use">Close to cloud quality, entirely on your machine.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="note note-warn">
+      Avoid reasoning models such as qwen3 here. They either think for a long
+      time before answering or leak their reasoning into the draft. A plain
+      instruct model answers directly, which is what drafting needs.
+    </p>
+  </section>
+
+  <section>
+    <h2>Claude, when quality matters more than locality</h2>
+    <p class="body">
+      Claude writes better email than anything you can run locally, and it is the
+      one mode where your email leaves your machine. It goes straight from your
+      browser to Anthropic with your own API key — there is no emailito server in
+      the path — and you approve an explicit disclosure before the first request.
+      Sonnet 5 is the default; Haiku is cheaper and quicker, Opus is the strongest.
+      All three need API credit at console.anthropic.com, which is a separate
+      balance from a Claude.ai subscription.
+    </p>
+  </section>
+
+  <section>
+    <h2>Still not sure?</h2>
+    <p class="body">
+      Run the default for a week. If drafts need more editing than they save,
+      move up a size before giving up on on-device entirely — most disappointment
+      with local models is a model-size problem, not a local-versus-cloud one.
+      Questions and odd behaviour are welcome in
+      <a href="https://github.com/lluisb3/emailito/issues">the issue tracker</a>.
+    </p>
+  </section>
+
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <img src="img/emailito-logo.svg" alt="emailito">
+      <p class="small">AI email replies that stay on your machine.</p>
+    </div>
+    <nav>
+      <a href="./">Home</a>
+      <a href="https://github.com/lluisb3/emailito">Source</a>
+      <a href="https://github.com/lluisb3/emailito/blob/main/PRIVACY.md">Privacy policy</a>
+      <a href="https://github.com/lluisb3/emailito/issues">Support</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>
