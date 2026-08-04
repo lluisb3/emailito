@@ -82,6 +82,20 @@ content script (Gmail DOM only)  ⇄  background service worker (router)
       Code subscription ("I have Claude Pro, why doesn't my key work?" is a
       predictable support question). Also renamed the mode "Cloud" → "Claude"
       across the UI (0.8.2).
+- [x] Chrome Web Store submission at 1.0.0, and a landing page at
+      [lluisb3.github.io/emailito](https://lluisb3.github.io/emailito/) with a
+      [model-choice guide](https://lluisb3.github.io/emailito/models.html)
+      (VRAM per on-device model, replies vs summaries, how to size your GPU).
+- [ ] **On approval: flip `STORE_URL` in `docs/index.html`.** It is one string
+      in the inline script at the bottom of the file, currently `'PENDING'`.
+      Replacing it with the listing URL un-hides the "Add to Chrome — free"
+      button as the primary CTA, demotes "Read the source" to a ghost button,
+      and swaps the pending note for "Free and open source." Nothing else
+      needs touching — no rebuild, no version bump, since the page is served
+      from `docs/` by GitHub Pages and is not part of the extension package.
+- [ ] Promo video and marquee tile for the listing, and a custom domain if the
+      store's Official URL field rejects a path-scoped Search Console property.
+      All three are listing-only fields, editable without a new package.
 - [ ] Multi-provider cloud (BYO key for OpenAI / Gemini alongside Claude):
       one API adapter per provider, and the extra hosts added as
       *optional* host permissions requested only when the user picks that
@@ -93,11 +107,18 @@ content script (Gmail DOM only)  ⇄  background service worker (router)
 
 ## Versioning
 
-Semver pre-1.0: **minor** per feature merged to `main`, **patch** per
-bug-fix, **1.0.0** at Chrome Web Store publish. Release history lives in
-[CHANGELOG.md](CHANGELOG.md).
+Before 1.0.0: **minor** per feature merged to `main`, **patch** per bug-fix,
+with the **0.9.x** line reserved for Chrome Web Store launch prep. **1.0.0 is
+the store release**; from here it is ordinary semver against the published
+extension — **1.x.0** for features, **1.0.x** for fixes. The store rejects a
+re-upload that reuses a version it has already seen, so every submission needs
+a fresh one. Release history lives in [CHANGELOG.md](CHANGELOG.md).
 
 ## Status
 
 Working on Gmail + Outlook web with all four engines, streaming, and full
-branding. Builds and typechecks. Not yet published to any store.
+branding. Builds and typechecks.
+
+**1.0.0 is submitted to the Chrome Web Store and pending review.** Until it is
+approved the landing page shows a "pending review" note in place of the install
+button — see the roadmap above for the one-string change that flips it.
