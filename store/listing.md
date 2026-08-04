@@ -189,11 +189,25 @@ packaged in the CRX.
 Chrome counts data as "collected" when it is transmitted off the device.
 Recommended declarations:
 
+Everything below is about **opt-in Claude mode only** — the on-device engines
+transmit nothing. The form asks what the item collects "now or in the future",
+so the capability is what gets declared, not the default path.
+
 | Category | Declare? | Why |
 |---|---|---|
-| Website content | **Yes** | The email thread is read from the page; in opt-in Claude mode it is transmitted to Anthropic's API at the user's request. (On-device modes transmit nothing.) |
-| Authentication information | **Yes** | The user's own Anthropic API key is sent to api.anthropic.com to authenticate their Claude-mode requests. Stored locally; never sent to the developer. |
-| PII / financial / health / location / web history / user activity / communications metadata | No | Not collected or transmitted. (Email content is covered under "Website content"; the extension keeps no history and has no analytics.) |
+| Personal communications | **Yes** | The category's own example is "emails". The open thread is sent to Anthropic's API in Claude mode. |
+| Personally identifiable information | **Yes** | The prompt carries `From: <sender.emailAddress>` for each message (gmail-inboxsdk.ts), plus the user's own name and signature from the system prompt. |
+| Authentication information | **Yes** | The user's own Anthropic API key authenticates their Claude-mode requests. Stored locally; never sent to the developer. |
+| Website content | **Yes** | The thread is read as text rendered on the page rather than through any mail API. |
+| Health / financial / location / web history / user activity | No | Never read or transmitted. No analytics, no history, no per-contact profiles. |
+
+Do NOT trim this to "Website content" alone on the grounds that the email was
+read from a page. That describes how the data is obtained, not what it is —
+and for an extension whose single purpose is processing email, omitting
+"Personal communications" is not defensible. Under-declaring is what gets
+items pulled after launch; over-declaring costs only listing optics, and the
+description and PRIVACY.md already carry the context (opt-in, direct to
+Anthropic, no emailito server in the path, nothing to the developer).
 
 Certifications (all three must be tickable, and are):
 
