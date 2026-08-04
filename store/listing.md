@@ -148,34 +148,28 @@ first-run model download).
 > reliably as Gmail's markup changes. Used exclusively on mail.google.com;
 > the injected file ships inside the package (no remote code).
 
-**Host permission: https://mail.google.com/***
+**All host permissions — ONE combined field**
 
-> Required by chrome.scripting for the InboxSDK page-script injection above,
-> and by the content script that shows the drafting panel, reads the email
-> thread the user has open on screen, and inserts the drafted reply into the
-> compose box. The extension uses no Gmail APIs or OAuth scopes — it only
-> reads what is already rendered on the page.
+The dashboard has a single "Host permission justification" box (1,000 char
+limit) covering every match pattern in `permissions` and `content_scripts`,
+not one box per host. Paste this, which fits at 994 characters:
 
-**Host permissions: https://outlook.office.com/*, https://outlook.live.com/*, https://outlook.cloud.microsoft/*** (content-script matches)
+> emailito drafts replies inside webmail the user already has open. Every host is either that webmail site or a service the user explicitly chose.
+>
+> mail.google.com, outlook.office.com, outlook.live.com, outlook.cloud.microsoft: the content script shows the drafting panel, reads the email thread already rendered on screen, and inserts the finished draft into the compose box. mail.google.com is also required by chrome.scripting to inject the bundled InboxSDK page script, which keeps thread reading reliable as Gmail's markup changes. No Gmail or Outlook API is called and no mail OAuth scope is requested.
+>
+> api.anthropic.com: contacted only in the optional, opt-in Claude mode, where the user supplies their own Anthropic API key. The thread goes from the browser straight to Anthropic's Messages API; no developer server is in the path.
+>
+> localhost, 127.0.0.1: the user's own Ollama app (default port 11434). Loopback only — non-localhost Ollama URLs are refused, so email stays on the device.
 
-> The content script runs on Outlook on the web to provide the same feature
-> set as on Gmail: show the panel, read the open email thread from the page,
-> and insert the drafted reply into the compose box.
+(Per-host reasoning, kept for reference if a reviewer asks about one of them:
+mail.google.com is needed by chrome.scripting for the InboxSDK injection and
+by the panel/reader/inserter; the Outlook domains are content-script matches
+giving the same feature set; api.anthropic.com is Claude mode only and is
+additionally fenced by the CSP connect-src allowlist; localhost/127.0.0.1 is
+loopback-only for Ollama.)
 
-**Host permission: https://api.anthropic.com/***
-
-> Used only in the optional, opt-in Claude mode, where the user supplies
-> their own Anthropic API key: the open thread is sent directly from the
-> browser to Anthropic's Messages API to generate the draft. No developer
-> server is in the path. Never contacted in the default on-device modes —
-> additionally enforced by the extension's CSP connect-src allowlist.
-
-**Host permissions: http://localhost/*, http://127.0.0.1/***
-
-> Lets the extension talk to the Ollama app running on the user's own
-> machine (default http://localhost:11434) for the local-app engine.
-> Loopback only — the extension refuses non-localhost Ollama URLs, so email
-> content in this mode stays on the device.
+---
 
 ### Remote code
 
