@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>emailito — AI email replies that stay on your machine</title>
+<meta name="description" content="Draft replies and summarize threads in Gmail and Outlook with AI that runs on your own device. No server, no account, no copy of your email anywhere.">
+<link rel="icon" href="img/icon-128.png">
+
+<meta property="og:title" content="emailito — AI email replies that stay on your machine">
+<meta property="og:description" content="Draft replies and summarize threads in Gmail and Outlook with AI that runs on your own device. No server, no account, no copy of your email anywhere.">
+<meta property="og:type" content="website">
+
+<!--
+  STORE URL — the one string to change once the listing is live.
+  Search for STORE_URL below (appears in the two CTA links and in the JS guard)
+  and replace the placeholder; the buttons switch from "pending" to live
+  automatically once it no longer starts with "PENDING".
+-->
+
+<style>
+:root{
+  /* Palette inherited from the promo tile + logo — not re-invented. */
+  --orange:#EF6417;
+  --orange-lift:#FF8A4C;
+  --orange-deep:#D2551A;
+  --cyan:#37C6D6;          /* reserved: means "stays on your machine" */
+  --paper:#FFF9F4;
+  --paper-2:#FFF1E6;
+  --ink:#2A211C;
+  --ink-soft:#4A3F38;
+  --muted:#8B7C71;
+  --line:#E8D9CC;
+
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Ubuntu,Roboto,"Helvetica Neue",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Cascadia Mono","Liberation Mono",monospace;
+
+  --wrap:1080px;
+  --r:14px;
+}
+
+*{box-sizing:border-box}
+/* .btn sets display:inline-flex, which would otherwise beat the UA sheet's
+   [hidden]{display:none} and leave the pre-launch store button visible. */
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  font-family:var(--sans);
+  color:var(--ink);
+  background:
+    radial-gradient(circle at 84% -4%, rgba(55,198,214,.13), transparent 42%),
+    radial-gradient(circle at 6% 34%, rgba(255,138,76,.16), transparent 40%),
+    linear-gradient(180deg,var(--paper) 0%, var(--paper-2) 100%);
+  background-attachment:fixed;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+img{max-width:100%;height:auto;display:block}
+a{color:var(--orange-deep)}
+
+.wrap{width:100%;max-width:var(--wrap);margin:0 auto;padding:0 24px}
+
+/* ---------- type ---------- */
+h1,h2,h3{margin:0;line-height:1.08;letter-spacing:-.028em;font-weight:800}
+h1{font-size:clamp(2.1rem,5.4vw,3.6rem)}
+h2{font-size:clamp(1.55rem,3.2vw,2.25rem);letter-spacing:-.024em}
+h3{font-size:1.02rem;letter-spacing:-.012em;font-weight:700}
+p{margin:0}
+
+.eyebrow{
+  font-family:var(--mono);
+  font-size:.72rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--muted);
+}
+.lede{font-size:clamp(1.02rem,1.7vw,1.16rem);color:var(--ink-soft);max-width:56ch}
+.small{font-size:.9rem;color:var(--muted)}
+.mono{font-family:var(--mono)}
+
+/* ---------- header ---------- */
+.masthead{padding:26px 0 0}
+.masthead .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.masthead img{width:150px}
+.masthead nav{display:flex;gap:22px;font-size:.92rem;font-weight:600}
+.masthead nav a{color:var(--ink-soft);text-decoration:none}
+.masthead nav a:hover{color:var(--orange-deep)}
+
+/* ---------- hero ---------- */
+.hero{padding:56px 0 12px}
+.hero-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:52px;align-items:center}
+.hero h1{margin:14px 0 18px}
+.hero h1 em{font-style:normal;color:var(--orange)}
+
+.cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.btn{
+  display:inline-flex;align-items:center;gap:9px;
+  padding:13px 22px;border-radius:11px;
+  font-size:.97rem;font-weight:700;text-decoration:none;
+  border:1.5px solid transparent;
+  transition:transform .12s ease, box-shadow .12s ease, background .12s ease;
+}
+/* Whichever button is the real action right now gets the weight. Before the
+   listing is live that is "Read the source"; after, it is "Add to Chrome".
+   One rule per look, selected by the row's state — no duelling specificity. */
+.cta-row[data-state="pending"] .btn-source,
+.cta-row[data-state="live"] .btn-store{
+  background:linear-gradient(180deg,var(--orange-lift),var(--orange));
+  color:#fff;box-shadow:0 6px 18px rgba(239,100,23,.28);
+}
+.cta-row[data-state="pending"] .btn-source:hover,
+.cta-row[data-state="live"] .btn-store:hover{
+  transform:translateY(-1px);box-shadow:0 9px 24px rgba(239,100,23,.34);
+}
+.cta-row[data-state="live"] .btn-source{background:#fff;color:var(--ink);border-color:var(--line)}
+.cta-row[data-state="live"] .btn-source:hover{border-color:var(--orange-lift);color:var(--orange-deep)}
+.cta-note{margin-top:13px;font-size:.85rem;color:var(--muted);max-width:44ch}
+.btn:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+
+/* ---------- the router: the page's signature ---------- */
+.router{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  padding:20px 20px 22px;
+  box-shadow:0 12px 34px rgba(74,63,56,.07);
+}
+.router-q{
+  font-size:.95rem;font-weight:700;letter-spacing:-.01em;
+  margin-bottom:14px;
+}
+.switch{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--paper-2);padding:4px;border-radius:10px}
+.switch button{
+  font:inherit;font-size:.82rem;font-weight:700;
+  padding:9px 4px;border:0;border-radius:7px;background:transparent;color:var(--ink-soft);
+  cursor:pointer;line-height:1.25;
+  transition:background .14s ease,color .14s ease,box-shadow .14s ease;
+}
+.switch button small{display:block;font-family:var(--mono);font-size:.63rem;font-weight:500;letter-spacing:.04em;color:var(--muted);margin-top:2px}
+.switch button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(74,63,56,.16)}
+.switch button[aria-selected="true"] small{color:var(--orange)}
+.switch button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+
+.diagram{margin-top:16px}
+
+.machine{
+  border:1.5px dashed var(--cyan);
+  border-radius:12px;
+  padding:14px 14px 16px;
+  position:relative;
+  background:linear-gradient(180deg,rgba(55,198,214,.055),rgba(55,198,214,.015));
+  transition:border-color .2s ease,background .2s ease;
+}
+.machine-tag{
+  position:absolute;top:-9px;left:14px;
+  background:#fff;padding:0 7px;
+  font-family:var(--mono);font-size:.64rem;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--cyan);font-weight:600;
+}
+.node{
+  border:1px solid var(--line);border-radius:9px;background:#fff;
+  padding:10px 13px;
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+}
+.node b{font-size:.9rem;font-weight:700;letter-spacing:-.01em}
+.node span{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+.node-engine{border-color:var(--cyan);background:rgba(55,198,214,.07)}
+.node-engine b{color:#0F7C8A}
+.node-engine span{color:#159AAB}
+
+.pipe{height:18px;width:1.5px;background:var(--line);margin:0 auto}
+.pipe-out{background:linear-gradient(180deg,var(--line),var(--orange));height:26px}
+
+.leaves{margin-top:0}
+.leaves .node{border-color:var(--orange-lift);background:rgba(255,138,76,.08)}
+.leaves .node b{color:var(--orange-deep)}
+.leaves .node span{color:var(--orange-deep)}
+.crossing{
+  font-family:var(--mono);font-size:.66rem;letter-spacing:.06em;
+  color:var(--orange-deep);text-align:center;padding:5px 0 3px;font-weight:600;
+}
+.verdict{
+  margin-top:14px;padding-top:13px;border-top:1px solid var(--line);
+  font-size:.86rem;color:var(--ink-soft);
+}
+.verdict b{color:var(--ink)}
+
+/* engine states */
+.router[data-engine="claude"] .machine{border-color:var(--orange-lift);background:linear-gradient(180deg,rgba(255,138,76,.05),rgba(255,138,76,.01))}
+.router[data-engine="claude"] .machine-tag{color:var(--orange-deep)}
+.router:not([data-engine="claude"]) .leaves{display:none}
+.router[data-engine="claude"] .slot-inside{display:none}
+
+/* ---------- sections ---------- */
+section{padding:74px 0}
+.sec-head{max-width:62ch;margin-bottom:34px}
+.sec-head h2{margin:10px 0 12px}
+
+.rule{height:1px;background:var(--line);border:0;margin:0}
+
+/* what it does */
+.does{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.card{
+  background:#fff;border:1px solid var(--line);border-radius:var(--r);
+  padding:22px 20px;
+}
+.card .n{
+  font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;color:var(--orange);
+  font-weight:700;text-transform:uppercase;
+}
+.card h3{margin:9px 0 7px}
+.card p{font-size:.92rem;color:var(--ink-soft)}
+
+/* engines table */
+.engines{display:grid;gap:12px}
+.engine{
+  display:grid;grid-template-columns:190px 1fr 176px;gap:20px;align-items:start;
+  background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;
+}
+.engine-name{display:flex;flex-direction:column;gap:3px}
+.engine-name b{font-size:1.02rem;letter-spacing:-.015em}
+.engine-name span{font-family:var(--mono);font-size:.7rem;color:var(--muted);letter-spacing:.04em}
+.engine p{font-size:.92rem;color:var(--ink-soft)}
+.where{
+  font-family:var(--mono);font-size:.72rem;line-height:1.5;
+  padding:8px 11px;border-radius:8px;font-weight:600;
+}
+.where-local{background:rgba(55,198,214,.12);color:#0F7C8A}
+.where-cloud{background:rgba(255,138,76,.14);color:var(--orange-deep)}
+
+/* proof */
+.proof{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:start}
+.allow{
+  background:var(--ink);color:#F6EDE6;border-radius:var(--r);
+  padding:20px 22px;font-family:var(--mono);font-size:.78rem;line-height:1.85;
+  /* The line breaks carry the meaning here — this is a real config block, so
+     it keeps its shape and scrolls rather than reflowing into prose. */
+  white-space:pre;
+  overflow-x:auto;
+  margin:0;
+}
+.allow .k{color:#FFB98A}
+.allow .c{color:#8E7F75}
+.allow .h{color:var(--cyan)}
+.claims{display:grid;gap:14px;margin:0;padding:0;list-style:none}
+.claims li{display:grid;grid-template-columns:auto 1fr;gap:11px;font-size:.94rem;color:var(--ink-soft)}
+.claims b{color:var(--ink)}
+.tick{
+  width:19px;height:19px;border-radius:50%;background:rgba(55,198,214,.16);
+  color:#0F7C8A;font-size:.7rem;font-weight:800;
+  display:grid;place-items:center;margin-top:2px;
+}
+
+/* shots */
+.shots{display:grid;gap:26px}
+.shot{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff;box-shadow:0 12px 34px rgba(74,63,56,.07)}
+.shot figcaption{padding:13px 18px;font-size:.87rem;color:var(--muted);border-top:1px solid var(--line)}
+.shot figcaption b{color:var(--ink-soft)}
+
+/* requirements */
+.reqs{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.req b{display:block;font-size:.95rem;margin-bottom:5px}
+.req p{font-size:.9rem;color:var(--ink-soft)}
+
+/* footer */
+footer{padding:52px 0 64px;border-top:1px solid var(--line);margin-top:20px}
+.foot{display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:flex-start}
+.foot img{width:126px;margin-bottom:10px}
+.foot nav{display:flex;flex-wrap:wrap;gap:20px;font-size:.9rem}
+.foot nav a{color:var(--ink-soft);text-decoration:none;font-weight:600}
+.foot nav a:hover{color:var(--orange-deep)}
+.colophon{margin-top:22px;font-family:var(--mono);font-size:.71rem;color:var(--muted);letter-spacing:.02em}
+
+/* ---------- responsive ---------- */
+@media (max-width:900px){
+  .hero-grid,.proof{grid-template-columns:1fr;gap:34px}
+  .does,.reqs{grid-template-columns:1fr}
+  .engine{grid-template-columns:1fr;gap:12px}
+  .where{justify-self:start}
+  section{padding:56px 0}
+  .hero{padding:36px 0 0}
+  .masthead nav{display:none}
+  /* Label and host stop competing for one line at narrow widths. */
+  .node{flex-direction:column;align-items:flex-start;gap:2px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap">
+    <img src="img/emailito-logo.svg" alt="emailito">
+    <nav>
+      <a href="#engines">Engines</a>
+      <a href="#proof">Privacy</a>
+      <a href="https://github.com/lluisb3/emailito">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">No server · No account · No telemetry</p>
+      <h1>AI email replies that <em>stay on your machine</em></h1>
+      <p class="lede">
+        emailito lives inside Gmail and Outlook. It drafts replies and summarizes
+        long threads using a model that runs on your own GPU — so the email you
+        are reading is never uploaded, logged, or remembered.
+      </p>
+
+      <div class="cta-row" data-state="pending" id="ctaRow">
+        <a class="btn btn-store" id="cta" href="#" hidden>Add to Chrome — free</a>
+        <a class="btn btn-source" href="https://github.com/lluisb3/emailito">Read the source</a>
+      </div>
+      <p class="cta-note" id="ctaNote">
+        Pending Chrome Web Store review — the install button appears here once
+        it is approved.
+      </p>
+    </div>
+
+    <!-- Signature element: where the email actually goes, per engine. -->
+    <div class="router" data-engine="browser" id="router">
+      <p class="router-q">Where does your email actually go?</p>
+
+      <div class="switch" role="tablist" aria-label="Choose an engine">
+        <button role="tab" aria-selected="true"  data-engine="browser">Browser<small>default</small></button>
+        <button role="tab" aria-selected="false" data-engine="ollama">Ollama<small>local app</small></button>
+        <button role="tab" aria-selected="false" data-engine="claude">Claude<small>opt-in</small></button>
+      </div>
+
+      <div class="diagram">
+        <div class="machine">
+          <span class="machine-tag">your machine</span>
+
+          <div class="node"><b>The email on screen</b><span>gmail · outlook</span></div>
+          <div class="pipe"></div>
+          <div class="node"><b>emailito</b><span>extension</span></div>
+
+          <div class="slot-inside">
+            <div class="pipe"></div>
+            <div class="node node-engine">
+              <b data-engine-name>Browser model</b>
+              <span data-engine-host>webgpu · your gpu</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="leaves">
+          <div class="pipe pipe-out"></div>
+          <p class="crossing">↓ leaves your machine ↓</p>
+          <div class="node"><b>Claude</b><span>api.anthropic.com</span></div>
+        </div>
+
+        <p class="verdict" data-verdict>
+          <b>Nothing crosses the line.</b> The model runs inside the browser on
+          your GPU. No request carries your email anywhere.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section id="does">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">What it does</p>
+      <h2>Three things, inside the mail you already use</h2>
+    </div>
+    <div class="does">
+      <article class="card">
+        <p class="n">Draft</p>
+        <h3>Reply in your words</h3>
+        <p>Tell it what to say — “politely decline, propose next Tuesday” — and pick a tone. You always read the draft before it goes anywhere.</p>
+      </article>
+      <article class="card">
+        <p class="n">Summarize</p>
+        <h3>Catch up on a long thread</h3>
+        <p>An overview, the key points, and who owes what. The private alternative to the AI summaries built into your inbox.</p>
+      </article>
+      <article class="card">
+        <p class="n">Insert</p>
+        <h3>Straight into the reply box</h3>
+        <p>One click puts the draft in the compose box — opening the reply for you if none is open — or copies it if you would rather paste it yourself.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="engines">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Engines</p>
+      <h2>You pick the trade-off, not us</h2>
+      <p class="lede">Two engines keep everything on your computer. The third is better at writing, and we tell you exactly what it costs you.</p>
+    </div>
+
+    <div class="engines">
+      <div class="engine">
+        <div class="engine-name"><b>Browser</b><span>webgpu · default</span></div>
+        <p>A compact model runs inside Chrome on your GPU. First use downloads it once (~2 GB) and caches it; after that, drafts start instantly and work offline.</p>
+        <p class="where where-local">Stays on your machine</p>
+      </div>
+      <div class="engine">
+        <div class="engine-name"><b>Ollama</b><span>localhost:11434</span></div>
+        <p>Already run Ollama? Point emailito at it for bigger, better local models. The extension refuses any Ollama URL that is not loopback, so this cannot quietly become a remote call.</p>
+        <p class="where where-local">Stays on your machine</p>
+      </div>
+      <div class="engine">
+        <div class="engine-name"><b>Claude</b><span>your own api key</span></div>
+        <p>The best drafts, using your own Anthropic API key. Your email goes straight from your browser to Anthropic — never through a server of ours, because there isn’t one. You see a full disclosure before the first request.</p>
+        <p class="where where-cloud">Sent to Anthropic</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="proof">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Privacy</p>
+      <h2>Enforced by the browser, not promised by us</h2>
+      <p class="lede">“It stays on your machine” is easy to write on a website. In emailito it is a line in the extension’s manifest that Chrome itself enforces — the complete list of hosts the extension is permitted to contact:</p>
+    </div>
+
+    <div class="proof">
+      <pre class="allow">
+<span class="c">// manifest.json — content_security_policy</span>
+<span class="k">connect-src</span> <span class="h">'self'</span>
+            <span class="h">https://api.anthropic.com</span>   <span class="c">// Claude mode only</span>
+            <span class="h">https://huggingface.co</span>      <span class="c">// model weights</span>
+            <span class="h">https://*.hf.co</span>             <span class="c">// (data, not code)</span>
+            <span class="h">http://localhost:*</span>          <span class="c">// your Ollama</span>
+            <span class="h">http://127.0.0.1:*</span></pre>
+
+      <ul class="claims">
+        <li><span class="tick">✓</span><span><b>Anything not on that list is blocked by Chrome</b> — even if our code, or a dependency, tried it.</span></li>
+        <li><span class="tick">✓</span><span><b>No mail API, no OAuth scope.</b> emailito reads the thread already rendered on your screen and nothing else in your mailbox.</span></li>
+        <li><span class="tick">✓</span><span><b>Nothing is stored.</b> No history, no per-contact profiles. A draft exists in the panel until you insert or discard it.</span></li>
+        <li><span class="tick">✓</span><span><b>There is no emailito server.</b> No account, no sign-up, no analytics — the developer has no way to see your email, or whether you use it at all.</span></li>
+        <li><span class="tick">✓</span><span><b>Open source.</b> Every claim here is checkable in the repository, including this page.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="see">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">In the inbox</p>
+      <h2>What it looks like</h2>
+    </div>
+    <div class="shots">
+      <figure class="shot">
+        <img src="img/shot-engines.png" alt="The emailito panel open three times over the same Gmail thread, once per engine, each showing a different drafted reply." loading="lazy" width="1280" height="800">
+        <figcaption><b>The same email, three engines.</b> Browser, Claude and Ollama drafting the same reply — the choice is per request, not buried in settings.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="img/shot-insert.png" alt="A finished draft inserted into the Gmail reply box, with the emailito panel alongside." loading="lazy" width="1280" height="800">
+        <figcaption><b>Insert into reply.</b> The draft lands in the compose box, ready for you to edit before sending.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="reqs">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Before you install</p>
+      <h2>What each engine needs</h2>
+    </div>
+    <div class="reqs">
+      <div class="req">
+        <b>Browser engine</b>
+        <p>A WebGPU-capable machine with about 3 GB of free VRAM. The model downloads once (~2 GB) and is cached. Smaller and larger models are selectable in settings.</p>
+      </div>
+      <div class="req">
+        <b>Ollama engine</b>
+        <p>The free Ollama app running on the same computer. Any model you have pulled.</p>
+      </div>
+      <div class="req">
+        <b>Claude engine</b>
+        <p>Your own Anthropic API key with API credit from console.anthropic.com — a separate balance from a Claude.ai subscription.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <img src="img/emailito-logo.svg" alt="emailito">
+      <p class="small">AI email replies that stay on your machine.</p>
+    </div>
+    <nav>
+      <a href="https://github.com/lluisb3/emailito">Source</a>
+      <a href="https://github.com/lluisb3/emailito/blob/main/PRIVACY.md">Privacy policy</a>
+      <a href="https://github.com/lluisb3/emailito/issues">Support</a>
+      <a href="https://github.com/lluisb3/emailito/blob/main/CHANGELOG.md">Changelog</a>
+    </nav>
+  </div>
+  <div class="wrap">
+    <p class="colophon">
+      This page loads no fonts, scripts, or assets from anyone else — no CDN, no
+      analytics, no cookies. It would be strange to argue for privacy from a page
+      that tracked you.
+    </p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  // STORE_URL — replace once the listing is live. Anything not starting with
+  // "PENDING" flips the primary CTA to a real "Add to Chrome" link.
+  var STORE_URL = 'PENDING';
+
+  if (STORE_URL.indexOf('PENDING') !== 0) {
+    var cta = document.getElementById('cta');
+    cta.href = STORE_URL;
+    cta.removeAttribute('hidden');
+    document.getElementById('ctaRow').setAttribute('data-state', 'live');
+    document.getElementById('ctaNote').textContent =
+      'Free and open source. Works in Chrome and Edge.';
+  }
+
+  var router = document.getElementById('router');
+  var name = router.querySelector('[data-engine-name]');
+  var host = router.querySelector('[data-engine-host]');
+  var verdict = router.querySelector('[data-verdict]');
+  var tabs = Array.prototype.slice.call(router.querySelectorAll('.switch button'));
+
+  var COPY = {
+    browser: {
+      name: 'Browser model',
+      host: 'webgpu · your gpu',
+      verdict: '<b>Nothing crosses the line.</b> The model runs inside the browser on your GPU. No request carries your email anywhere.'
+    },
+    ollama: {
+      name: 'Ollama',
+      host: 'localhost:11434',
+      verdict: '<b>Nothing crosses the line.</b> The thread goes to the Ollama app on this computer over loopback. Non-localhost servers are refused.'
+    },
+    claude: {
+      name: 'Claude',
+      host: 'api.anthropic.com',
+      verdict: '<b>This one leaves.</b> The thread goes from your browser straight to Anthropic with your own key — no emailito server in between. You approve it before the first request.'
+    }
+  };
+
+  function select(engine) {
+    router.setAttribute('data-engine', engine);
+    var c = COPY[engine];
+    name.textContent = c.name;
+    host.textContent = c.host;
+    verdict.innerHTML = c.verdict;
+    tabs.forEach(function (t) {
+      t.setAttribute('aria-selected', String(t.dataset.engine === engine));
+    });
+  }
+
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () { select(t.dataset.engine); });
+  });
+})();
+</script>
+</body>
+</html>
