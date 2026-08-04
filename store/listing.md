@@ -19,7 +19,17 @@ and CHANGELOG — reviewers cross-check.
 
 ### Category
 
-**Productivity › Tools** (alternative: Workflow & Planning)
+**Productivity › Communication**
+
+The dashboard now splits Productivity into Communication / Developer Tools /
+Education / Tools / Workflow & Planning. Communication is where email and
+messaging extensions sit, so it matches what emailito actually does and puts
+it in front of people already looking for mail tools; Tools is the generic
+catch-all — broader, more crowded, less relevant traffic. Deliberately NOT
+"Make Chrome Yours › Privacy & Security": that category is for extensions
+whose *function* is protection (blockers, VPNs, password managers). Privacy
+is how emailito works, not what it does, and filing it there reads as
+category-stuffing.
 
 ### Detailed description
 
