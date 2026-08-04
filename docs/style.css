@@ -1,3 +1,18 @@
+/* emailito — shared by index.html and models.html.
+ *
+ * One hazard worth knowing before editing: a descendant rule that names an
+ * element (`.card p`) is specificity (0,1,1) and beats a plain class (0,1,0).
+ * So a class added to an element inside such a container silently loses, and
+ * the result usually looks plausible rather than broken — it cost two bugs
+ * here already (`.engine-req` and the `.where` badges both rendered at the
+ * description's size and colour instead of their own).
+ *
+ * Rule of thumb: if a container styles its children by element, style any
+ * child that needs its own look with a scoped selector (`.card .thing`), or
+ * give the container's children classes instead. Element-scoped rules below
+ * are fine as they stand — none currently has a class competing with it.
+ */
+
 :root{
   /* Palette inherited from the promo tile + logo — not re-invented. */
   --orange:#EF6417;
