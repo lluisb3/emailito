@@ -200,7 +200,9 @@ section{padding:74px 0}
 .engine-name{display:flex;flex-direction:column;gap:3px}
 .engine-name b{font-size:1.02rem;letter-spacing:-.015em}
 .engine-name span{font-family:var(--mono);font-size:.7rem;color:var(--muted);letter-spacing:.04em}
-.engine p{font-size:.92rem;color:var(--ink-soft)}
+/* Class, not `.engine p` — an element-scoped rule here is (0,1,1) and
+   silently outranks .where / .where-local / .engine-req at (0,1,0). */
+.engine-desc{font-size:.92rem;color:var(--ink-soft)}
 .where{
   font-family:var(--mono);font-size:.72rem;line-height:1.5;
   padding:8px 11px;border-radius:8px;font-weight:600;
@@ -237,10 +239,6 @@ section{padding:74px 0}
 .shot figcaption{padding:13px 18px;font-size:.87rem;color:var(--muted);border-top:1px solid var(--line)}
 .shot figcaption b{color:var(--ink-soft)}
 
-/* requirements */
-.reqs{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
-.req b{display:block;font-size:.95rem;margin-bottom:5px}
-.req p{font-size:.9rem;color:var(--ink-soft)}
 
 /* footer */
 footer{padding:52px 0 64px;border-top:1px solid var(--line);margin-top:20px}
@@ -254,7 +252,7 @@ footer{padding:52px 0 64px;border-top:1px solid var(--line);margin-top:20px}
 /* ---------- responsive ---------- */
 @media (max-width:900px){
   .hero-grid,.proof{grid-template-columns:1fr;gap:34px}
-  .does,.reqs{grid-template-columns:1fr}
+  .does{grid-template-columns:1fr}
   .engine{grid-template-columns:1fr;gap:12px}
   .where{justify-self:start}
   section{padding:56px 0}
