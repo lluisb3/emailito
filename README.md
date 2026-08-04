@@ -45,27 +45,40 @@ npm run dev        # Vite dev server with HMR
 5. Open Gmail, open an email, click the floating **✍️** button, describe the
    reply you want, and **Generate**. Review, then **Insert into reply**.
 
-> On-device mode downloads the model on first use (hundreds of MB–GB, cached
-> afterward) and needs a WebGPU-capable browser (recent Chrome/Edge).
+> Browser mode downloads the model on first use — about 2 GB for the Qwen 2.5
+> 3B default, cached afterward — and needs a WebGPU-capable browser (recent
+> Chrome/Edge) with roughly 3 GB of free VRAM. Smaller and larger models are
+> selectable in settings; see the
+> [model-choice guide](https://lluisb3.github.io/emailito/models.html).
 
 ## Architecture
 
 ```
-content script (Gmail DOM only)  ⇄  background service worker (router)
-        │                                     ├─ cloud: fetch Anthropic (your key)
-        │                                     └─ local: offscreen document (WebLLM/WebGPU)
+content script (Gmail / Outlook web)  ⇄  background service worker (router)
+        │                                   ├─ Browser: offscreen doc (WebLLM/WebGPU)
+        │                                   ├─ Ollama:  fetch localhost (loopback only)
+        │                                   └─ Claude:  fetch api.anthropic.com (your key)
         └─ Shadow-DOM panel UI
 ```
 
 | File | Role |
 |------|------|
-| `src/content/gmail.ts` | content-script entry, wires UI ⇄ background |
-| `src/content/gmail-dom.ts` | **only** place that touches Gmail's DOM (brittle layer) |
+| `src/content/main.ts` | content-script entry; picks a mail adapter by hostname |
+| `src/content/adapter.ts` | the interface Gmail and Outlook each implement |
+| `src/content/gmail-inboxsdk.ts` | Gmail reading via InboxSDK (telemetry disabled) |
+| `src/content/gmail-dom.ts` | Gmail selector fallback — the brittle layer |
+| `src/content/outlook-dom.ts` | Outlook-web reading |
+| `src/content/compose-insert.ts` | draft insertion, shared so it can't drift per client |
+| `src/content/capability.ts` | WebGPU probe that resolves `auto` to a real engine |
 | `src/content/panel.ts` | Shadow-DOM panel + launcher UI |
 | `src/background.ts` | router; manages offscreen lifecycle; holds no content |
-| `src/offscreen/offscreen.ts` | on-device WebLLM engine |
-| `src/core/cloud.ts` | Anthropic call (BYO key), used by background |
-| `src/core/prompt.ts` | shared prompt building (tone/instruction/signature) |
+| `src/offscreen/offscreen.ts` | on-device WebLLM engine (WebGPU) |
+| `src/core/cloud.ts` | Anthropic call (BYO key) |
+| `src/core/ollama.ts` | local Ollama call (refuses non-loopback URLs) |
+| `src/core/prompt.ts` | prompt building + draft sanitising, shared by all engines |
+| `src/core/messages.ts` | message protocol across the three extension contexts |
+| `src/core/stream.ts` | line-stream reader for SSE (Claude) and NDJSON (Ollama) |
+| `src/core/settings.ts`, `types.ts` | settings storage/migrations, shared domain types |
 | `src/options/` | settings + privacy explainer |
 
 ## Roadmap
@@ -82,6 +95,20 @@ content script (Gmail DOM only)  ⇄  background service worker (router)
       Code subscription ("I have Claude Pro, why doesn't my key work?" is a
       predictable support question). Also renamed the mode "Cloud" → "Claude"
       across the UI (0.8.2).
+- [x] Chrome Web Store submission at 1.0.0, and a landing page at
+      [lluisb3.github.io/emailito](https://lluisb3.github.io/emailito/) with a
+      [model-choice guide](https://lluisb3.github.io/emailito/models.html)
+      (VRAM per on-device model, replies vs summaries, how to size your GPU).
+- [ ] **On approval: flip `STORE_URL` in `docs/index.html`.** It is one string
+      in the inline script at the bottom of the file, currently `'PENDING'`.
+      Replacing it with the listing URL un-hides the "Add to Chrome — free"
+      button as the primary CTA, demotes "Read the source" to a ghost button,
+      and swaps the pending note for "Free and open source." Nothing else
+      needs touching — no rebuild, no version bump, since the page is served
+      from `docs/` by GitHub Pages and is not part of the extension package.
+- [ ] Promo video and marquee tile for the listing, and a custom domain if the
+      store's Official URL field rejects a path-scoped Search Console property.
+      All three are listing-only fields, editable without a new package.
 - [ ] Multi-provider cloud (BYO key for OpenAI / Gemini alongside Claude):
       one API adapter per provider, and the extra hosts added as
       *optional* host permissions requested only when the user picks that
@@ -93,11 +120,18 @@ content script (Gmail DOM only)  ⇄  background service worker (router)
 
 ## Versioning
 
-Semver pre-1.0: **minor** per feature merged to `main`, **patch** per
-bug-fix, **1.0.0** at Chrome Web Store publish. Release history lives in
-[CHANGELOG.md](CHANGELOG.md).
+Before 1.0.0: **minor** per feature merged to `main`, **patch** per bug-fix,
+with the **0.9.x** line reserved for Chrome Web Store launch prep. **1.0.0 is
+the store release**; from here it is ordinary semver against the published
+extension — **1.x.0** for features, **1.0.x** for fixes. The store rejects a
+re-upload that reuses a version it has already seen, so every submission needs
+a fresh one. Release history lives in [CHANGELOG.md](CHANGELOG.md).
 
 ## Status
 
 Working on Gmail + Outlook web with all four engines, streaming, and full
-branding. Builds and typechecks. Not yet published to any store.
+branding. Builds and typechecks.
+
+**1.0.0 is submitted to the Chrome Web Store and pending review.** Until it is
+approved the landing page shows a "pending review" note in place of the install
+button — see the roadmap above for the one-string change that flips it.
