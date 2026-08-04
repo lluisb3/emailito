@@ -1,16 +1,12 @@
 /* emailito — shared by index.html and models.html.
  *
- * One hazard worth knowing before editing: a descendant rule that names an
- * element (`.card p`) is specificity (0,1,1) and beats a plain class (0,1,0).
- * So a class added to an element inside such a container silently loses, and
- * the result usually looks plausible rather than broken — it cost two bugs
- * here already (`.engine-req` and the `.where` badges both rendered at the
- * description's size and colour instead of their own).
- *
- * Rule of thumb: if a container styles its children by element, style any
- * child that needs its own look with a scoped selector (`.card .thing`), or
- * give the container's children classes instead. Element-scoped rules below
- * are fine as they stand — none currently has a class competing with it.
+ * Specificity convention: container rules that style children by element are
+ * wrapped in `:where(...)` so they contribute nothing, and a child's own class
+ * wins on source order without needing to be scoped. Follow that when adding
+ * one — `.doc :where(p + p)`, not `.doc p + p`. Written after `.where`/
+ * `.where-local` (0,1,0) silently lost to `.engine p` (0,1,1) and the badges
+ * rendered at the description's size and colour, which looked deliberate
+ * rather than broken.
  */
 
 :root{
@@ -215,8 +211,6 @@ section{padding:74px 0}
 .engine-name{display:flex;flex-direction:column;gap:3px}
 .engine-name b{font-size:1.02rem;letter-spacing:-.015em}
 .engine-name span{font-family:var(--mono);font-size:.7rem;color:var(--muted);letter-spacing:.04em}
-/* Class, not `.engine p` — an element-scoped rule here is (0,1,1) and
-   silently outranks .where / .where-local / .engine-req at (0,1,0). */
 .engine-desc{font-size:.92rem;color:var(--ink-soft)}
 .where{
   font-family:var(--mono);font-size:.72rem;line-height:1.5;
@@ -299,8 +293,7 @@ footer{padding:52px 0 64px;border-top:1px solid var(--line);margin-top:20px}
 
 .doc section{padding:44px 0 0}
 .doc h2{font-size:clamp(1.3rem,2.4vw,1.7rem);margin-bottom:10px}
-.doc h2 + p{max-width:62ch}
-.doc p + p{margin-top:12px}
+.doc :where(p + p){margin-top:12px}
 .doc .body{font-size:.97rem;color:var(--ink-soft);max-width:64ch}
 
 /* answer-first summary block */
@@ -314,28 +307,28 @@ footer{padding:52px 0 64px;border-top:1px solid var(--line);margin-top:20px}
 .pick dd b{color:var(--ink)}
 
 /* data tables */
-.table-scroll{overflow-x:auto;margin-top:18px;border:1px solid var(--line);border-radius:var(--r);background:#fff}
-table{border-collapse:collapse;width:100%;min-width:620px}
-th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:top}
-thead th{
+.doc .table-scroll{overflow-x:auto;margin-top:18px;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+.doc table{border-collapse:collapse;width:100%;min-width:620px}
+.doc th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+.doc thead th{
   font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;
   color:var(--muted);font-weight:700;background:var(--paper);
   border-bottom:1px solid var(--line);white-space:nowrap;
 }
-tbody tr:last-child td{border-bottom:0}
-td.num{font-family:var(--mono);font-size:.82rem;white-space:nowrap;color:var(--ink-soft)}
-td.name{white-space:nowrap}
-td.name b{font-size:.95rem}
-td.name span{display:block;font-family:var(--mono);font-size:.68rem;color:var(--muted);margin-top:2px}
-td.use{font-size:.9rem;color:var(--ink-soft);min-width:240px}
-tr.rec td{background:rgba(55,198,214,.07)}
-tr.rec td.name b{color:#0F7C8A}
-.tag{
+.doc tbody tr:last-child td{border-bottom:0}
+.doc td.num{font-family:var(--mono);font-size:.82rem;white-space:nowrap;color:var(--ink-soft)}
+.doc td.name{white-space:nowrap}
+.doc td.name b{font-size:.95rem}
+.doc td.name span{display:block;font-family:var(--mono);font-size:.68rem;color:var(--muted);margin-top:2px}
+.doc td.use{font-size:.9rem;color:var(--ink-soft);min-width:240px}
+.doc tr.rec td{background:rgba(55,198,214,.07)}
+.doc tr.rec td.name b{color:#0F7C8A}
+.doc .tag{
   display:inline-block;font-family:var(--mono);font-size:.6rem;letter-spacing:.09em;
   text-transform:uppercase;font-weight:700;padding:2px 7px;border-radius:999px;
   background:rgba(55,198,214,.18);color:#0F7C8A;margin-left:7px;vertical-align:middle;
 }
-.tag-warn{background:rgba(255,138,76,.2);color:var(--orange-deep)}
+.doc .tag-warn{background:rgba(255,138,76,.2);color:var(--orange-deep)}
 
 /* note callout */
 .note{
@@ -361,36 +354,34 @@ tr.rec td.name b{color:#0F7C8A}
    is unreadable on a phone, and horizontal scrolling hides the column that
    matters most. Each row carries its own labels instead. */
 @media (max-width:760px){
-  .table-scroll{overflow-x:visible;border:0;background:transparent;border-radius:0}
-  table{min-width:0;display:block}
-  thead{display:none}
-  tbody{display:block}
-  tbody tr{
+  .doc .table-scroll{overflow-x:visible;border:0;background:transparent;border-radius:0}
+  .doc table{min-width:0;display:block}
+  .doc thead{display:none}
+  .doc tbody{display:block}
+  .doc tbody tr{
     display:block;background:#fff;border:1px solid var(--line);
     border-radius:var(--r);padding:15px 17px;margin-bottom:11px;
   }
-  tbody tr.rec{background:rgba(55,198,214,.07);border-color:rgba(55,198,214,.45)}
+  .doc tbody tr.rec{background:rgba(55,198,214,.07);border-color:rgba(55,198,214,.45)}
   /* the desktop per-cell tint would paint patchy blocks inside the card */
-  tbody tr.rec td{background:transparent}
-  tbody td{display:block;border:0;padding:0}
-  tbody td + td{margin-top:9px}
-  td.name{white-space:normal}
-  td.num{display:inline-block;margin-right:18px}
-  tbody td.num + td.num{margin-top:9px}
-  td.num::before{
+  .doc tbody tr.rec td{background:transparent}
+  .doc tbody td{display:block;border:0;padding:0}
+  .doc tbody td + td{margin-top:9px}
+  .doc td.name{white-space:normal}
+  .doc td.num{display:inline-block;margin-right:18px}
+  .doc td.num::before{
     content:attr(data-label);
     display:block;
     font-size:.62rem;letter-spacing:.09em;text-transform:uppercase;
     color:var(--muted);font-weight:700;margin-bottom:1px;
   }
-  td.use{min-width:0;padding-top:3px;border-top:1px solid var(--line);margin-top:12px!important;padding-top:11px}
+  .doc td.use{min-width:0;margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
 }
 
 /* Spec line under each engine's description: answers "can my machine run
    this?" where the question is raised, instead of in a separate section
-   further down. Scoped selector because `.engine p` is (0,1,1) and would
-   otherwise win over a lone class. */
-.engine .engine-req{
+   further down. */
+.engine-req{
   margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);
   font-family:var(--mono);font-size:.73rem;line-height:1.65;
   color:var(--muted);letter-spacing:.01em;
