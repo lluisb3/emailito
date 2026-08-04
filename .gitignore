@@ -11,9 +11,30 @@ npm-debug.log*
 
 # Editor / OS
 .DS_Store
-.vscode/
-.idea/
+# No trailing slash: the sandbox materialises these as files, not directories,
+# so `.vscode/` alone never matched them.
+.vscode
+.idea
 *.swp
+
+# Tooling artifacts. Claude Code's sandbox materialises .claude/ and .mcp.json
+# inside whichever directory it works in, so `git add docs` swept ten empty
+# files into cd5e5c3 and pushed them to the public repo. None of this is
+# project source. Use `git add -f` if you ever want to track project-level
+# Claude config on purpose.
+.claude/
+.mcp.json
+
+# Shell/tool configs the sandbox mounts at the repo root. Ignored so they stop
+# filling `git status`, where real changes get lost among them — which is how
+# the paths above went unnoticed in the first place.
+.bashrc
+.bash_profile
+.zshrc
+.zprofile
+.profile
+.gitconfig
+.ripgreprc
 
 # Env / secrets
 .env
