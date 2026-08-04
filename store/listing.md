@@ -86,6 +86,24 @@ REQUIREMENTS
 Your email is yours. emailito keeps it that way.
 ```
 
+### Additional fields
+
+| Field | Value |
+|---|---|
+| Official URL | **None** |
+| Homepage URL | `https://github.com/lluisb3/emailito` |
+| Support URL | `https://github.com/lluisb3/emailito/issues` |
+| Mature content | No |
+
+"Official URL" is a dropdown of domains verified in Google Search Console,
+not a free-text field — github.com can't go there because we don't own it.
+It stays None unless we publish a landing page on a domain we can verify
+(e.g. lluisb3.github.io, verifiable with Search Console's HTML-file method).
+
+Support URL points at Issues, matching where PRIVACY.md already sends people.
+All three are listing fields: editable later without a new package, a version
+bump, or a full re-review.
+
 ---
 
 ## Privacy practices tab
