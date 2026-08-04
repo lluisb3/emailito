@@ -136,20 +136,35 @@
     <div class="engines">
       <div class="engine">
         <div class="engine-name"><b>Browser</b><span>webgpu · default</span></div>
-        <p>A compact model runs inside Chrome on your GPU. First use downloads it once (~2 GB) and caches it; after that, drafts start instantly and work offline.</p>
+        <div>
+          <p>A compact model runs inside Chrome on your GPU. First use downloads it once and caches it; after that, drafts start instantly and work with no network at all.</p>
+          <p class="engine-req">Needs a WebGPU-capable machine with ~3 GB free VRAM · ~2 GB download, once · smaller and larger models selectable in settings</p>
+        </div>
         <p class="where where-local">Stays on your machine</p>
       </div>
       <div class="engine">
         <div class="engine-name"><b>Ollama</b><span>localhost:11434</span></div>
-        <p>Already run Ollama? Point emailito at it for bigger, better local models. The extension refuses any Ollama URL that is not loopback, so this cannot quietly become a remote call.</p>
+        <div>
+          <p>Already run Ollama? Point emailito at it for bigger, better local models. The extension refuses any Ollama URL that is not loopback, so this cannot quietly become a remote call.</p>
+          <p class="engine-req">Needs the free Ollama app on the same computer · any model you have pulled</p>
+        </div>
         <p class="where where-local">Stays on your machine</p>
       </div>
       <div class="engine">
         <div class="engine-name"><b>Claude</b><span>your own api key</span></div>
-        <p>The best drafts, using your own Anthropic API key. Your email goes straight from your browser to Anthropic — never through a server of ours, because there isn’t one. You see a full disclosure before the first request.</p>
+        <div>
+          <p>The best drafts, using your own Anthropic API key. Your email goes straight from your browser to Anthropic — never through a server of ours, because there isn’t one. You see a full disclosure before the first request.</p>
+          <p class="engine-req">Needs an Anthropic API key with credit at console.anthropic.com · a separate balance from a Claude.ai subscription</p>
+        </div>
         <p class="where where-cloud">Sent to Anthropic</p>
       </div>
     </div>
+
+    <p class="engines-more">
+      Not sure which model to run? <a href="models.html">Choosing a model</a> has
+      the VRAM figures for all six on-device models, why summaries punish small
+      models more than replies do, and how to find out what your GPU can take.
+    </p>
   </div>
 </section>
 
@@ -201,29 +216,6 @@
   </div>
 </section>
 
-<section id="reqs">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="eyebrow">Before you install</p>
-      <h2>What each engine needs</h2>
-      <p class="lede">Short version below. <a href="models.html">Choosing a model</a> has the VRAM figures for all six on-device models, which one suits replies versus summaries, and how to find out what your GPU can take.</p>
-    </div>
-    <div class="reqs">
-      <div class="req">
-        <b>Browser engine</b>
-        <p>A WebGPU-capable machine with about 3 GB of free VRAM. The model downloads once (~2 GB) and is cached. Smaller and larger models are selectable in settings.</p>
-      </div>
-      <div class="req">
-        <b>Ollama engine</b>
-        <p>The free Ollama app running on the same computer. Any model you have pulled.</p>
-      </div>
-      <div class="req">
-        <b>Claude engine</b>
-        <p>Your own Anthropic API key with API credit from console.anthropic.com — a separate balance from a Claude.ai subscription.</p>
-      </div>
-    </div>
-  </div>
-</section>
 </main>
 
 <footer>

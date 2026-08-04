@@ -372,3 +372,16 @@ tr.rec td.name b{color:#0F7C8A}
   }
   td.use{min-width:0;padding-top:3px;border-top:1px solid var(--line);margin-top:12px!important;padding-top:11px}
 }
+
+/* Spec line under each engine's description: answers "can my machine run
+   this?" where the question is raised, instead of in a separate section
+   further down. Scoped selector because `.engine p` is (0,1,1) and would
+   otherwise win over a lone class. */
+.engine .engine-req{
+  margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);
+  font-family:var(--mono);font-size:.73rem;line-height:1.65;
+  color:var(--muted);letter-spacing:.01em;
+}
+.engines-more{
+  margin-top:20px;font-size:.93rem;color:var(--ink-soft);max-width:66ch;
+}
