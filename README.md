@@ -45,27 +45,40 @@ npm run dev        # Vite dev server with HMR
 5. Open Gmail, open an email, click the floating **✍️** button, describe the
    reply you want, and **Generate**. Review, then **Insert into reply**.
 
-> On-device mode downloads the model on first use (hundreds of MB–GB, cached
-> afterward) and needs a WebGPU-capable browser (recent Chrome/Edge).
+> Browser mode downloads the model on first use — about 2 GB for the Qwen 2.5
+> 3B default, cached afterward — and needs a WebGPU-capable browser (recent
+> Chrome/Edge) with roughly 3 GB of free VRAM. Smaller and larger models are
+> selectable in settings; see the
+> [model-choice guide](https://lluisb3.github.io/emailito/models.html).
 
 ## Architecture
 
 ```
-content script (Gmail DOM only)  ⇄  background service worker (router)
-        │                                     ├─ cloud: fetch Anthropic (your key)
-        │                                     └─ local: offscreen document (WebLLM/WebGPU)
+content script (Gmail / Outlook web)  ⇄  background service worker (router)
+        │                                   ├─ Browser: offscreen doc (WebLLM/WebGPU)
+        │                                   ├─ Ollama:  fetch localhost (loopback only)
+        │                                   └─ Claude:  fetch api.anthropic.com (your key)
         └─ Shadow-DOM panel UI
 ```
 
 | File | Role |
 |------|------|
-| `src/content/gmail.ts` | content-script entry, wires UI ⇄ background |
-| `src/content/gmail-dom.ts` | **only** place that touches Gmail's DOM (brittle layer) |
+| `src/content/main.ts` | content-script entry; picks a mail adapter by hostname |
+| `src/content/adapter.ts` | the interface Gmail and Outlook each implement |
+| `src/content/gmail-inboxsdk.ts` | Gmail reading via InboxSDK (telemetry disabled) |
+| `src/content/gmail-dom.ts` | Gmail selector fallback — the brittle layer |
+| `src/content/outlook-dom.ts` | Outlook-web reading |
+| `src/content/compose-insert.ts` | draft insertion, shared so it can't drift per client |
+| `src/content/capability.ts` | WebGPU probe that resolves `auto` to a real engine |
 | `src/content/panel.ts` | Shadow-DOM panel + launcher UI |
 | `src/background.ts` | router; manages offscreen lifecycle; holds no content |
-| `src/offscreen/offscreen.ts` | on-device WebLLM engine |
-| `src/core/cloud.ts` | Anthropic call (BYO key), used by background |
-| `src/core/prompt.ts` | shared prompt building (tone/instruction/signature) |
+| `src/offscreen/offscreen.ts` | on-device WebLLM engine (WebGPU) |
+| `src/core/cloud.ts` | Anthropic call (BYO key) |
+| `src/core/ollama.ts` | local Ollama call (refuses non-loopback URLs) |
+| `src/core/prompt.ts` | prompt building + draft sanitising, shared by all engines |
+| `src/core/messages.ts` | message protocol across the three extension contexts |
+| `src/core/stream.ts` | line-stream reader for SSE (Claude) and NDJSON (Ollama) |
+| `src/core/settings.ts`, `types.ts` | settings storage/migrations, shared domain types |
 | `src/options/` | settings + privacy explainer |
 
 ## Roadmap
