@@ -1,13 +1,24 @@
 # Changelog
 
 All notable changes to emailito are documented here. Versions follow
-[semver](https://semver.org) pre-1.0: **minor** for each feature merged to
-`main`, **patch** for bug-fixes, and **1.0.0** when emailito is published to
-the Chrome Web Store.
+[semver](https://semver.org). Before 1.0.0 the scheme was pre-release:
+**minor** for each feature merged to `main`, **patch** for bug-fixes, with
+the **0.9.x** line reserved for Chrome Web Store launch prep.
 
-The **0.9.x** line is reserved for getting that submission ready — fixes,
-listing assets and launch polish only. New feature work resumes at 0.10.0
-after the extension is in the store.
+**1.0.0 is the store release.** From here it is ordinary semver against the
+published extension: **1.x.0** for features, **1.0.x** for bug-fixes. There
+is no 0.10.x — that line was only ever the plan if features had landed
+before launch, and they didn't. Every submission needs a version the store
+has not seen before; it rejects a re-upload that reuses one.
+
+## [1.0.0] — 2026-08-04
+
+- **First public release** — submitted to the Chrome Web Store.
+- No functional change from 0.9.3. The version marks publication, so that
+  the listing goes live at 1.0.0 rather than needing a second review purely
+  to bump the number afterwards.
+- The five listing screenshots are now tracked in the repo alongside the
+  listing copy.
 
 ## [0.9.3] — 2026-08-03
 

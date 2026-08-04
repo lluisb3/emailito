@@ -187,8 +187,9 @@ Lives in the repo as `PRIVACY.md`. Keep its claims in sync with the
 - Package: zip the *contents* of `dist/` after `npm run build` — `manifest.json`
   must sit at the zip root, not inside a `dist/` folder. ~71 MB unpacked,
   ~13 MB zipped (well under the 2 GB limit; the bulk is `webllm-wasm/`).
-  Current package: `store/emailito-0.9.3.zip`. Re-zip on every version bump —
-  the uploaded manifest version must match `package.json`.
+  Current package: `store/emailito-1.0.0.zip`. Re-zip on every version bump —
+  the uploaded manifest version must match `package.json`, and the store
+  rejects a re-upload that reuses a version it has already seen.
 - The review-facing story is strong: no remote code, least-privilege
   permissions, CSP-enforced network allowlist, on-device default, BYO key.
   Keep the listing claims exactly aligned with it — never claim
