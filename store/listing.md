@@ -104,6 +104,14 @@ Support URL points at Issues, matching where PRIVACY.md already sends people.
 All three are listing fields: editable later without a new package, a version
 bump, or a full re-review.
 
+**Item support: ON.** The listing's built-in support tab needs no GitHub
+account, so it reaches the non-developer users Issues filters out — and it
+catches the complaints that otherwise land in the rating, which matters most
+while there are few reviews. It only works if it is actually monitored: an
+abandoned tab with unanswered posts reads as an abandoned extension. Expect
+early questions about the on-device engine (no WebGPU, wedged driver, the
+first-run model download).
+
 ---
 
 ## Privacy practices tab
