@@ -84,15 +84,15 @@ Your email is yours. emailito keeps it that way.
 
 > emailito drafts email replies and summarizes email threads inside Gmail
 > and Outlook web using AI, processing the email on the user's own device by
-> default (optional user-keyed cloud mode).
+> default (optional user-keyed Claude mode).
 
 ### Permission justifications
 
 **storage**
 
-> Saves the user's settings locally: chosen engine (on-device or cloud),
+> Saves the user's settings locally: chosen engine (on-device or Claude),
 > default tone, name/signature for sign-offs, Ollama server URL and model,
-> and — only if the user opts into cloud mode — their own Anthropic API key.
+> and — only if the user opts into Claude mode — their own Anthropic API key.
 > Stored in chrome.storage.local on the device only; nothing is synced or
 > transmitted to the developer. No email content is ever stored.
 
@@ -128,7 +128,7 @@ Your email is yours. emailito keeps it that way.
 
 **Host permission: https://api.anthropic.com/***
 
-> Used only in the optional, opt-in Cloud mode, where the user supplies
+> Used only in the optional, opt-in Claude mode, where the user supplies
 > their own Anthropic API key: the open thread is sent directly from the
 > browser to Anthropic's Messages API to generate the draft. No developer
 > server is in the path. Never contacted in the default on-device modes —
@@ -161,8 +161,8 @@ Recommended declarations:
 
 | Category | Declare? | Why |
 |---|---|---|
-| Website content | **Yes** | The email thread is read from the page; in opt-in Cloud mode it is transmitted to Anthropic's API at the user's request. (On-device modes transmit nothing.) |
-| Authentication information | **Yes** | The user's own Anthropic API key is sent to api.anthropic.com to authenticate their cloud requests. Stored locally; never sent to the developer. |
+| Website content | **Yes** | The email thread is read from the page; in opt-in Claude mode it is transmitted to Anthropic's API at the user's request. (On-device modes transmit nothing.) |
+| Authentication information | **Yes** | The user's own Anthropic API key is sent to api.anthropic.com to authenticate their Claude-mode requests. Stored locally; never sent to the developer. |
 | PII / financial / health / location / web history / user activity / communications metadata | No | Not collected or transmitted. (Email content is covered under "Website content"; the extension keeps no history and has no analytics.) |
 
 Certifications (all three must be tickable, and are):
@@ -193,9 +193,9 @@ Lives in the repo as `PRIVACY.md`. Keep its claims in sync with the
 - The review-facing story is strong: no remote code, least-privilege
   permissions, CSP-enforced network allowlist, on-device default, BYO key.
   Keep the listing claims exactly aligned with it — never claim
-  "end-to-end encrypted" (it isn't; cloud mode processes plaintext at
+  "end-to-end encrypted" (it isn't; Claude mode processes plaintext at
   Anthropic per their API terms).
 - Screenshots needed (1280×800 or 640×400, up to 5): panel over Gmail with
-  a drafted reply; the engine picker (Auto/Browser/Ollama/Cloud); thread
-  summary; settings page; the cloud disclosure card (shows privacy candor).
+  a drafted reply; the engine picker (Auto/Browser/Ollama/Claude); thread
+  summary; settings page; the Claude disclosure card (shows privacy candor).
 - Small promo tile 440×280 required; marquee 1400×560 optional.

@@ -40,17 +40,17 @@
         <summary>Settings</summary>
         <label>Engine
           <select data-el="mode">
-            <option value="cloud">Cloud (Claude — your key)</option>
+            <option value="cloud">Claude (cloud — your key)</option>
             <option value="ollama">Ollama (local app)</option>
           </select>
         </label>
         <label>Your name (signs replies)
           <input type="text" data-el="userName" placeholder="e.g. Lluis Borras" />
         </label>
-        <label>Anthropic API key (cloud)
+        <label>Anthropic API key (Claude mode)
           <input type="password" data-el="key" placeholder="sk-ant-…" autocomplete="off" />
         </label>
-        <label>Cloud model
+        <label>Claude model
           <select data-el="cloudModel">
             <option value="claude-sonnet-5">Claude Sonnet 5</option>
             <option value="claude-opus-4-8">Claude Opus 4.8</option>
@@ -64,7 +64,7 @@
           <input type="text" data-el="ollamaModel" placeholder="llama3.2:3b" />
         </label>
         <button data-el="saveSettings">Save settings</button>
-        <p class="hint">Privacy: Ollama runs locally (nothing leaves your machine). Cloud sends the email to Anthropic with your own key — not stored, not trained on by default.</p>
+        <p class="hint">Privacy: Ollama runs locally (nothing leaves your machine). Claude mode sends the email to Anthropic with your own key — not stored, not trained on by default.</p>
       </details>
     </main>
     <script type="module" src="./taskpane.ts"></script>

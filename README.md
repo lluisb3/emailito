@@ -40,7 +40,7 @@ npm run dev        # Vite dev server with HMR
 1. `npm run build`
 2. Open `chrome://extensions`, enable **Developer mode** (top right).
 3. Click **Load unpacked** and select the `dist/` folder.
-4. The settings page opens on install — set your default mode (and, for cloud
+4. The settings page opens on install — set your default mode (and, for Claude
    mode, paste your Anthropic key).
 5. Open Gmail, open an email, click the floating **✍️** button, describe the
    reply you want, and **Generate**. Review, then **Insert into reply**.

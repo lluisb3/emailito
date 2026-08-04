@@ -1,6 +1,6 @@
 # emailito — Privacy Policy
 
-**Effective date: July 24, 2026**
+**Effective date: August 4, 2026**
 
 emailito is a browser extension that drafts email replies and summarizes
 email threads inside Gmail and Outlook on the web. It is designed so that
@@ -14,7 +14,7 @@ developer never receives any of your data.
   settings, not usage statistics — nothing.
 - By default, all AI processing happens **on your device** (in your browser
   via WebGPU, or through the Ollama app on your computer).
-- Email content leaves your machine **only** if you explicitly enable Cloud
+- Email content leaves your machine **only** if you explicitly enable Claude
   mode with your own Anthropic API key — and then it goes directly to
   Anthropic, with no intermediary.
 - emailito **stores no email content** and keeps no history or per-contact
@@ -43,9 +43,9 @@ You choose the engine; each behaves differently:
 | **Ollama** (on-device) | By the Ollama app on your computer, via localhost | None — the connection is loopback-only; the extension refuses non-localhost Ollama servers. |
 | **Claude** (cloud, opt-in) | On Anthropic's servers (the Claude API), using **your own API key** | The open thread, your instruction, and your name/signature are sent directly from your browser to api.anthropic.com. No emailito server exists in the path. |
 
-Cloud mode is never enabled silently: it requires you to enter your own
+Claude mode is never enabled silently: it requires you to enter your own
 Anthropic API key and accept an explicit disclosure first. Content sent in
-Cloud mode is handled under
+Claude mode is handled under
 [Anthropic's Commercial Terms and privacy documentation](https://www.anthropic.com/legal/commercial-terms);
 Anthropic's commercial API does not train on API inputs by default.
 
@@ -62,7 +62,7 @@ Only your settings, in your browser's local extension storage
 - chosen engine mode and default tone;
 - your name and/or signature (used to sign drafts);
 - Ollama server URL and model name;
-- your Anthropic API key, **only if** you set one for Cloud mode.
+- your Anthropic API key, **only if** you set one for Claude mode.
 
 Settings never leave your device and are not synced. Your API key is used
 solely to authenticate your own requests to api.anthropic.com and is never
@@ -79,7 +79,7 @@ email, your settings, your key, or even whether you use the extension.
 
 ## Third parties
 
-- **Anthropic** (api.anthropic.com) — only in opt-in Cloud mode, as
+- **Anthropic** (api.anthropic.com) — only in opt-in Claude mode, as
   described above.
 - **Hugging Face** (huggingface.co and its CDNs) — only in Browser mode, to
   download AI model *weights* (data files) on first use. No email content
