@@ -1,0 +1,138 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<!--
+  Marquee promotional tile — 1400x560, the Chrome Web Store's optional large
+  asset and the one Google's listing guidance ties to editorial featuring.
+
+  Same palette and type as promo-tile.html (440x280); the aspect ratio is far
+  wider (2.5:1 vs 1.57:1), so this is a two-column composition rather than a
+  scaled-up centre stack. The right column reuses the landing page's "your
+  machine" enclosure verbatim — same dashed cyan border, same node cards, same
+  boundary line — so the tile, the site and the screenshots all read as one
+  thing. All three engines are shown at once (the site cycles them on a tab
+  switch, which a static tile cannot do): both on-device engines inside the
+  dashed box, Claude below the line that says it leaves.
+
+  Type and padding are a notch smaller than the 440x280 tile's proportions so
+  the taller three-engine stack still clears the edges.
+
+  Render:  npm run tiles            (scripts/render-tiles.mjs, both sizes)
+-->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1400px; height: 560px; overflow: hidden; }
+  body {
+    position: relative;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 64px; padding: 0 92px;
+    font-family: 'Ubuntu', system-ui, sans-serif;
+    background:
+      radial-gradient(circle at 82% 10%, rgba(55,198,214,0.14), transparent 46%),
+      radial-gradient(circle at 12% 92%, rgba(255,138,76,0.20), transparent 52%),
+      linear-gradient(180deg, #FFF9F4 0%, #FFF1E6 100%);
+  }
+
+  /* ---------- left: the brand block ---------- */
+  .logo { width: 528px; display: block; }
+  .tagline {
+    margin-top: 36px;
+    font-size: 38px; font-weight: 500; color: #4A3F38;
+    letter-spacing: -0.2px;
+  }
+  .tagline b { color: #EF6417; font-weight: 700; }
+  .sub {
+    margin-top: 19px;
+    font-size: 17px; font-weight: 500; color: #98897E;
+    letter-spacing: 0.14em;
+  }
+  .dot { color: #37C6D6; }
+
+  /* ---------- right: where the email goes, per engine ---------- */
+  .panel {
+    flex: none; width: 452px;
+    background: #fff;
+    border: 1px solid #E8D9CC;
+    border-radius: 18px;
+    padding: 24px 22px 26px;
+    box-shadow: 0 16px 44px rgba(74,63,56,.09);
+  }
+  .machine {
+    position: relative;
+    border: 2px dashed #37C6D6;
+    border-radius: 14px;
+    padding: 17px 14px 19px;
+    background: linear-gradient(180deg, rgba(55,198,214,.055), rgba(55,198,214,.015));
+  }
+  .machine-tag {
+    position: absolute; top: -10px; left: 16px;
+    background: #fff; padding: 0 8px;
+    font-family: ui-monospace, 'Ubuntu Mono', Menlo, Consolas, monospace;
+    font-size: 12px; letter-spacing: 0.13em; text-transform: uppercase;
+    color: #37C6D6; font-weight: 600;
+  }
+  .node {
+    border: 1px solid #E8D9CC; border-radius: 10px; background: #fff;
+    padding: 12px 15px;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  }
+  .node b { font-size: 17.5px; font-weight: 700; letter-spacing: -0.01em; color: #2A211C; }
+  .node span {
+    font-family: ui-monospace, 'Ubuntu Mono', Menlo, Consolas, monospace;
+    font-size: 12.5px; color: #8B7C71; white-space: nowrap;
+  }
+  .node-engine { border-color: #37C6D6; background: rgba(55,198,214,.07); }
+  .node-engine b { color: #0F7C8A; }
+  .node-engine span { color: #159AAB; }
+  .node-cloud { border-color: #FF8A4C; background: rgba(255,138,76,.08); }
+  .node-cloud b, .node-cloud span { color: #D2551A; }
+
+  .pipe { height: 17px; width: 2px; background: #E8D9CC; margin: 0 auto; }
+  .pipe-out { height: 20px; background: linear-gradient(180deg, #E8D9CC, #EF6417); }
+
+  /* The two on-device engines are alternatives, not a sequence. */
+  .orline {
+    font-family: ui-monospace, 'Ubuntu Mono', Menlo, Consolas, monospace;
+    font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: #98897E; text-align: center; padding: 7px 0;
+  }
+  .crossing {
+    font-family: ui-monospace, 'Ubuntu Mono', Menlo, Consolas, monospace;
+    font-size: 11.5px; letter-spacing: 0.06em; font-weight: 600;
+    color: #D2551A; text-align: center; padding: 6px 0 9px;
+  }
+
+  .bar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 14px;
+    background: linear-gradient(90deg, #FF8A4C 0%, #EF6417 60%, #D2551A 100%);
+  }
+</style>
+</head>
+<body>
+  <div class="brand">
+    <img class="logo" src="../branding/emailito-logo.svg" alt="emailito">
+    <div class="tagline">AI email replies — <b>on your device</b></div>
+    <div class="sub">GMAIL <span class="dot">&bull;</span> OUTLOOK <span class="dot">&bull;</span> NO SERVER, NO TRACKING</div>
+  </div>
+
+  <div class="panel">
+    <div class="machine">
+      <span class="machine-tag">your machine</span>
+      <div class="node"><b>The email on screen</b><span>gmail · outlook</span></div>
+      <div class="pipe"></div>
+      <div class="node"><b>emailito</b><span>extension</span></div>
+      <div class="pipe"></div>
+      <div class="node node-engine"><b>Browser model</b><span>webgpu · your gpu</span></div>
+      <div class="orline">or</div>
+      <div class="node node-engine"><b>Ollama</b><span>localhost:11434</span></div>
+    </div>
+
+    <div class="pipe pipe-out"></div>
+    <p class="crossing">↓ OPT-IN — LEAVES YOUR MACHINE ↓</p>
+    <div class="node node-cloud"><b>Claude</b><span>api.anthropic.com</span></div>
+  </div>
+
+  <div class="bar"></div>
+</body>
+</html>
