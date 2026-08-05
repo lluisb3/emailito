@@ -11,13 +11,6 @@
 <meta property="og:description" content="Draft replies and summarize threads in Gmail and Outlook with AI that runs on your own device. No server, no account, no copy of your email anywhere.">
 <meta property="og:type" content="website">
 
-<!--
-  STORE URL — the one string to change once the listing is live.
-  Search for STORE_URL below (appears in the two CTA links and in the JS guard)
-  and replace the placeholder; the buttons switch from "pending" to live
-  automatically once it no longer starts with "PENDING".
--->
-
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -45,13 +38,12 @@
         are reading is never uploaded, logged, or remembered.
       </p>
 
-      <div class="cta-row" data-state="pending" id="ctaRow">
-        <a class="btn btn-store" id="cta" href="#" hidden>Add to Chrome — free</a>
+      <div class="cta-row">
+        <a class="btn btn-store" href="https://chromewebstore.google.com/detail/emailito/plchfkkkjnfgibiplmmnmjioibkfdoep">Add to Chrome — free</a>
         <a class="btn btn-source" href="https://github.com/lluisb3/emailito">Read the source</a>
       </div>
-      <p class="cta-note" id="ctaNote">
-        Pending Chrome Web Store review — the install button appears here once
-        it is approved.
+      <p class="cta-note">
+        Free and open source. Works in Chrome and Edge.
       </p>
     </div>
 
@@ -243,19 +235,6 @@
 
 <script>
 (function () {
-  // STORE_URL — replace once the listing is live. Anything not starting with
-  // "PENDING" flips the primary CTA to a real "Add to Chrome" link.
-  var STORE_URL = 'PENDING';
-
-  if (STORE_URL.indexOf('PENDING') !== 0) {
-    var cta = document.getElementById('cta');
-    cta.href = STORE_URL;
-    cta.removeAttribute('hidden');
-    document.getElementById('ctaRow').setAttribute('data-state', 'live');
-    document.getElementById('ctaNote').textContent =
-      'Free and open source. Works in Chrome and Edge.';
-  }
-
   var router = document.getElementById('router');
   var name = router.querySelector('[data-engine-name]');
   var host = router.querySelector('[data-engine-host]');

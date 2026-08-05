@@ -91,20 +91,17 @@ p{margin:0}
   border:1.5px solid transparent;
   transition:transform .12s ease, box-shadow .12s ease, background .12s ease;
 }
-/* Whichever button is the real action right now gets the weight. Before the
-   listing is live that is "Read the source"; after, it is "Add to Chrome".
-   One rule per look, selected by the row's state — no duelling specificity. */
-.cta-row[data-state="pending"] .btn-source,
-.cta-row[data-state="live"] .btn-store{
+/* "Add to Chrome" is the real action, so it carries the weight; "Read the
+   source" is the ghost alternative beside it. */
+.cta-row .btn-store{
   background:linear-gradient(180deg,var(--orange-lift),var(--orange));
   color:#fff;box-shadow:0 6px 18px rgba(239,100,23,.28);
 }
-.cta-row[data-state="pending"] .btn-source:hover,
-.cta-row[data-state="live"] .btn-store:hover{
+.cta-row .btn-store:hover{
   transform:translateY(-1px);box-shadow:0 9px 24px rgba(239,100,23,.34);
 }
-.cta-row[data-state="live"] .btn-source{background:#fff;color:var(--ink);border-color:var(--line)}
-.cta-row[data-state="live"] .btn-source:hover{border-color:var(--orange-lift);color:var(--orange-deep)}
+.cta-row .btn-source{background:#fff;color:var(--ink);border-color:var(--line)}
+.cta-row .btn-source:hover{border-color:var(--orange-lift);color:var(--orange-deep)}
 .cta-note{margin-top:13px;font-size:.85rem;color:var(--muted);max-width:44ch}
 .btn:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
 
