@@ -13,7 +13,7 @@ has not seen before; it rejects a re-upload that reuses one.
 
 ## [1.0.0] — 2026-08-04
 
-- **First public release** — submitted to the Chrome Web Store.
+- **First public release** — [live on the Chrome Web Store](https://chromewebstore.google.com/detail/emailito/plchfkkkjnfgibiplmmnmjioibkfdoep).
 - No functional change from 0.9.3. The version marks publication, so that
   the listing goes live at 1.0.0 rather than needing a second review purely
   to bump the number afterwards.

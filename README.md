@@ -7,6 +7,12 @@
   <strong>On-device by default — your email never leaves your machine.</strong>
 </p>
 
+<p align="center">
+  <a href="https://chromewebstore.google.com/detail/emailito/plchfkkkjnfgibiplmmnmjioibkfdoep"><strong>Install from the Chrome Web Store</strong></a>
+  ·
+  <a href="https://lluisb3.github.io/emailito/">Website</a>
+</p>
+
 ## The privacy model (read this)
 
 emailito is **not** end-to-end encrypted, and it never claims to be. An AI has
@@ -99,16 +105,26 @@ content script (Gmail / Outlook web)  ⇄  background service worker (router)
       [lluisb3.github.io/emailito](https://lluisb3.github.io/emailito/) with a
       [model-choice guide](https://lluisb3.github.io/emailito/models.html)
       (VRAM per on-device model, replies vs summaries, how to size your GPU).
-- [ ] **On approval: flip `STORE_URL` in `docs/index.html`.** It is one string
-      in the inline script at the bottom of the file, currently `'PENDING'`.
-      Replacing it with the listing URL un-hides the "Add to Chrome — free"
-      button as the primary CTA, demotes "Read the source" to a ghost button,
-      and swaps the pending note for "Free and open source." Nothing else
-      needs touching — no rebuild, no version bump, since the page is served
-      from `docs/` by GitHub Pages and is not part of the extension package.
-- [ ] Promo video and marquee tile for the listing, and a custom domain if the
-      store's Official URL field rejects a path-scoped Search Console property.
-      All three are listing-only fields, editable without a new package.
+- [x] **Published**, and the landing page's install button points at the
+      listing. The CTA is now plain markup in `docs/index.html` — the
+      `STORE_URL` placeholder and the script that un-hid the button are gone,
+      so the button also works with JavaScript disabled.
+- [ ] Marquee promo tile (1400×560). Optional field, but Google's listing
+      guidance ties editorial featuring to having an uncluttered, high-res
+      marquee consistent with the other assets — and featuring outweighs every
+      other discovery lever. `store/promo-tile.html` already generates the
+      required 440×280 tile by screenshotting HTML at size; the marquee is a
+      2.5:1 variant of the same file.
+- [ ] Promo video for the listing (a YouTube URL on the Store listing tab).
+      Shoot the offline demo: draft a reply, disconnect the network, draft
+      another. No competitor can film that. If it also goes on the landing
+      page it must be self-hosted in `docs/img/` — a YouTube embed would
+      falsify the page's own colophon ("loads no fonts, scripts, or assets
+      from anyone else").
+- [ ] Official URL: verify `lluisb3.github.io` in Search Console with the
+      HTML-file method (the file ships from `docs/`), then check whether the
+      dashboard's dropdown accepts a path-scoped property. A custom domain is
+      only worth buying if it doesn't.
 - [ ] Multi-provider cloud (BYO key for OpenAI / Gemini alongside Claude):
       one API adapter per provider, and the extra hosts added as
       *optional* host permissions requested only when the user picks that
@@ -132,6 +148,8 @@ a fresh one. Release history lives in [CHANGELOG.md](CHANGELOG.md).
 Working on Gmail + Outlook web with all four engines, streaming, and full
 branding. Builds and typechecks.
 
-**1.0.0 is submitted to the Chrome Web Store and pending review.** Until it is
-approved the landing page shows a "pending review" note in place of the install
-button — see the roadmap above for the one-string change that flips it.
+**1.0.0 is live on the Chrome Web Store:**
+[emailito](https://chromewebstore.google.com/detail/emailito/plchfkkkjnfgibiplmmnmjioibkfdoep).
+The landing page at [lluisb3.github.io/emailito](https://lluisb3.github.io/emailito/)
+links to it. Remaining launch work is listing-only — marquee tile, promo video,
+Official URL — and needs no new package.
