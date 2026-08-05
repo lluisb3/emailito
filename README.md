@@ -109,22 +109,21 @@ content script (Gmail / Outlook web)  ⇄  background service worker (router)
       listing. The CTA is now plain markup in `docs/index.html` — the
       `STORE_URL` placeholder and the script that un-hid the button are gone,
       so the button also works with JavaScript disabled.
-- [ ] Marquee promo tile (1400×560). Optional field, but Google's listing
-      guidance ties editorial featuring to having an uncluttered, high-res
-      marquee consistent with the other assets — and featuring outweighs every
-      other discovery lever. `store/promo-tile.html` already generates the
-      required 440×280 tile by screenshotting HTML at size; the marquee is a
-      2.5:1 variant of the same file.
+- [x] Marquee promo tile (1400×560) — `store/promo-tile-marquee.html`, with
+      all three engines inside and outside the "your machine" boundary.
+      `npm run tiles` renders both store tiles from their HTML sources and
+      asserts the dimensions, so they cannot drift from the landing page's
+      palette or come out the wrong size.
 - [ ] Promo video for the listing (a YouTube URL on the Store listing tab).
       Shoot the offline demo: draft a reply, disconnect the network, draft
       another. No competitor can film that. If it also goes on the landing
       page it must be self-hosted in `docs/img/` — a YouTube embed would
       falsify the page's own colophon ("loads no fonts, scripts, or assets
       from anyone else").
-- [ ] Official URL: verify `lluisb3.github.io` in Search Console with the
-      HTML-file method (the file ships from `docs/`), then check whether the
-      dashboard's dropdown accepts a path-scoped property. A custom domain is
-      only worth buying if it doesn't.
+- [x] Official URL — the store's dropdown does accept a path-scoped Search
+      Console property, so no custom domain was needed. Verified with the
+      HTML-file method; `docs/google603ac5804d90c1e5.html` must stay put or
+      the property un-verifies.
 - [ ] Multi-provider cloud (BYO key for OpenAI / Gemini alongside Claude):
       one API adapter per provider, and the extra hosts added as
       *optional* host permissions requested only when the user picks that

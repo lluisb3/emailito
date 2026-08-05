@@ -90,26 +90,30 @@ Your email is yours. emailito keeps it that way.
 
 | Field | Value |
 |---|---|
-| Official URL | dropdown — see below |
-| Homepage URL | `https://lluisb3.github.io/emailito/` |
+| Official URL | `https://lluisb3.github.io/emailito/` |
+| Homepage URL | `https://github.com/lluisb3/emailito` |
 | Support URL | `https://github.com/lluisb3/emailito/issues` |
 | Mature content | No |
 
-Homepage URL is free text and now points at the landing page rather than the
-repo. The repo was the right answer while it was the only thing to link to,
-but a stranger arriving from the store wants the product explained, not a
-file tree — and the landing page puts "Read the source" next to the install
-button anyway, so nobody loses the repo.
+**Official URL is the one users see.** Checked against the rendered listing:
+with Official URL unset and Homepage URL pointing at the repo, the repo link
+appeared nowhere on the public page — only Support URL and the privacy policy
+rendered. Listings that do show a website link (Dark Reader, say) show it from
+their Official URL. So Official URL carries the landing page, and Homepage URL
+stays on the repo: it costs nothing, records the second URL against the item,
+and there is no visible duplicate to avoid.
 
-"Official URL" is a *dropdown* of sites verified in Google Search Console,
-not a free-text field, so the landing page URL cannot simply be pasted in.
-Verification is the HTML-file method: the `google<hash>.html` file goes in
-`docs/`, where Pages serves it at `/emailito/google<hash>.html`. The open
-question is whether the dropdown accepts a path-scoped property
-(`https://lluisb3.github.io/emailito/`) or only whole domains. If only
-domains: a repo named `lluisb3.github.io` serves the user site at the root
-and makes the root verifiable — but the store would then link to that root,
-so it has to be a real page, not a 404. A custom domain settles it outright.
+"Official URL" is a *dropdown* of sites verified in Google Search Console, not
+a free-text field. Verification used the HTML-file method:
+`docs/google603ac5804d90c1e5.html`, which Pages serves at
+`/emailito/google603ac5804d90c1e5.html`. **Do not delete that file** — Google
+re-checks it, and losing it un-verifies the property and the Official URL with
+it.
+
+A path-scoped URL-prefix property (`https://lluisb3.github.io/emailito/`) is
+accepted by the dropdown — the whole-domain worry was unfounded. Note that the
+*Domain* property type is impossible here regardless: it requires a DNS TXT
+record on `github.io`, which is Google's host, not ours.
 
 Support URL points at Issues, matching where PRIVACY.md already sends people.
 All three are listing fields: editable later without a new package, a version
