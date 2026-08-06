@@ -83,6 +83,7 @@ content script (Gmail / Outlook web)  ⇄  background service worker (router)
 | `src/core/ollama.ts` | local Ollama call (refuses non-loopback URLs) |
 | `src/core/prompt.ts` | prompt building + draft sanitising, shared by all engines |
 | `src/core/messages.ts` | message protocol across the three extension contexts |
+| `src/core/webgpu.ts` | WebGPU failure reasons + their wording, shared by panel and settings |
 | `src/core/stream.ts` | line-stream reader for SSE (Claude) and NDJSON (Ollama) |
 | `src/core/settings.ts`, `types.ts` | settings storage/migrations, shared domain types |
 | `src/options/` | settings + privacy explainer |
@@ -114,6 +115,19 @@ content script (Gmail / Outlook web)  ⇄  background service worker (router)
       `npm run tiles` renders both store tiles from their HTML sources and
       asserts the dimensions, so they cannot drift from the landing page's
       palette or come out the wrong size.
+- [x] **Test / download / remove for the browser engine** — the three controls
+      Ollama users always had. Test is the WebGPU counterpart of the connection
+      test (usable adapter and which GPU, f16 or the substituted f32 build, model
+      already cached, VRAM needed, storage quota); Download is the browser's
+      `ollama pull`, so the multi-gigabyte wait happens in settings instead of
+      mid-draft; Remove deletes the weights again and verifies they are gone.
+      All three run inside the offscreen document, so they exercise the real
+      engine rather than a lookalike. The dropdown's VRAM figures are now
+      generated from WebLLM's own records (`src/core/model-vram.json`) and switch
+      to the f32 numbers on adapters without f16 — the hand-written ones had
+      drifted by up to 1.4 GB. The section is now "Browser model (WebGPU)":
+      "On-device" described Ollama just as well and read as if it were the only
+      local option (1.1.0).
 - [ ] Promo video for the listing (a YouTube URL on the Store listing tab).
       Shoot the offline demo: draft a reply, disconnect the network, draft
       another. No competitor can film that. If it also goes on the landing

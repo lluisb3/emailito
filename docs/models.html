@@ -169,8 +169,12 @@
       The first draft on a new model downloads its weights — about 2 GB for the
       3B default, around 5 GB for the 7B — and the browser caches them. After
       that the model loads from cache in seconds and works with no network at
-      all. Switching models in settings downloads the new one; the old one stays
-      cached unless you clear browser storage.
+      all. You do not have to wait for it mid-draft: settings has a
+      <b>Download model now</b> button that fetches and loads the weights while
+      you are already there expecting a wait, a <b>Test browser engine</b> button
+      that reports whether your GPU can run it and whether it is already
+      downloaded, and a <b>Remove download</b> button that deletes the weights
+      again when you want the disk space back.
     </p>
     <p class="note">
       Weights are downloaded from huggingface.co. They are data files, not code —

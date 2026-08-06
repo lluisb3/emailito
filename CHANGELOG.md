@@ -11,6 +11,53 @@ is no 0.10.x — that line was only ever the plan if features had landed
 before launch, and they didn't. Every submission needs a version the store
 has not seen before; it rejects a re-upload that reuses one.
 
+## [1.1.0] — 2026-08-06
+
+The browser (WebGPU) engine gets the three controls Ollama users always had —
+check it, fetch the model, throw the model away — and stops quoting VRAM figures
+that were wrong for the build it actually loads.
+
+- **"Test browser engine"** — the WebGPU counterpart of the Ollama connection
+  test. It reports whether a GPU adapter is available (and which GPU, when the
+  browser says), whether the adapter supports the `shader-f16` feature or the
+  f32 build will be substituted, whether the selected model is already
+  downloaded, how much VRAM it needs, and whether the browser's storage quota is
+  too small to cache it. Like the Ollama test it never generates — and it never
+  starts a download either, since a test button that pulls several gigabytes
+  would be a trap. The probe runs inside the offscreen document, the same
+  context that really loads the model, so a pass is evidence about the actual
+  engine and not about a lookalike environment. An unreadable cache reports
+  "couldn't read the model cache" rather than guessing "not downloaded".
+- **"Download model now"** — the browser's answer to `ollama pull`. The
+  multi-gigabyte first-run download happens in settings, where the user is
+  already expecting to wait, instead of in the middle of their first reply;
+  loading it also leaves the engine warm, so that reply starts immediately. It
+  never takes ownership of the engine, so a draft streaming in a mail tab is not
+  abandoned mid-sentence — and a draft started during a download now shows the
+  download's progress instead of sitting on "Starting on-device model…".
+- **"Remove download"** — several gigabytes of weights had no way back short of
+  clearing the extension's site data. Removal sweeps the browser cache by URL
+  prefix rather than calling WebLLM's `deleteModelAllInfoInCache`: that helper
+  reads the shard manifest with `fetchWithCache`, which *downloads* it from
+  huggingface.co when it isn't cached (a delete button must never open a network
+  connection), and it only deletes shards the manifest lists, stranding
+  half-finished downloads. Afterwards it re-asks the question the Test button
+  asks and reports that answer, so "Removed ✓" means verified gone rather than
+  "no exception was thrown". VRAM is freed too, unless a draft is mid-flight.
+- **The model dropdown's VRAM figures are generated, not typed.**
+  `scripts/fetch-webllm-wasm.mjs` now emits `src/core/model-vram.json` from the
+  same WebLLM records the extension loads, and the dropdown switches to the f32
+  build's numbers on an adapter without f16 support — the build those users
+  actually get. The hand-written labels had drifted: Phi 3.5 mini's f32 build
+  needs 5.4 GB where the label promised 4, on a card the label had convinced the
+  user was big enough.
+- **Renamed the settings section** "On-device model" → **"Browser model
+  (WebGPU)"**. Ollama is on-device too, so the old heading described both while
+  naming one, and implied the browser engine was the only local option. The
+  heading now matches the "Browser" mode button it configures.
+- The WebGPU failure messages moved to `src/core/webgpu.ts` so the panel and the
+  settings test share one copy instead of drifting apart.
+
 ## [1.0.0] — 2026-08-04
 
 - **First public release** — [live on the Chrome Web Store](https://chromewebstore.google.com/detail/emailito/plchfkkkjnfgibiplmmnmjioibkfdoep).

@@ -78,18 +78,24 @@
       </section>
 
       <section class="card">
-        <h2>On-device model</h2>
+        <h2>Browser model (WebGPU)</h2>
+        <!-- Options are built in options.ts: the VRAM figures come from WebLLM's
+             own model records, and switch to the f32 build's (larger) numbers on
+             a GPU adapter without f16 shader support. -->
         <label class="field">Model
-          <select data-el="localModel">
-            <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Qwen 2.5 3B — default, recommended (~3 GB VRAM)</option>
-            <option value="Llama-3.2-3B-Instruct-q4f16_1-MLC">Llama 3.2 3B (~3 GB VRAM)</option>
-            <option value="Phi-3.5-mini-instruct-q4f16_1-MLC">Phi 3.5 mini (~4 GB VRAM)</option>
-            <option value="Qwen2.5-7B-Instruct-q4f16_1-MLC">Qwen 2.5 7B — best quality (~6 GB VRAM)</option>
-            <option value="Llama-3.1-8B-Instruct-q4f16_1-MLC">Llama 3.1 8B — best quality (~6 GB VRAM)</option>
-            <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama 3.2 1B — fallback for weak GPUs (~1 GB VRAM)</option>
-          </select>
+          <select data-el="localModel"></select>
         </label>
-        <p class="hint">First use downloads the model (1–4 GB) and caches it — later drafts start instantly. Needs a WebGPU-capable browser (Chrome/Edge). If your GPU has the VRAM for it, 7B/8B write noticeably better email than the 3B default. The 1B is a last resort: it is fast, but it repeats itself, flattens the layout and gets details wrong — use Ollama or Claude instead if your GPU can't manage 3B. If the GPU adapter has no f16 shader support (Chrome on Linux today), the f32 build of the same model is used automatically — slightly larger download and VRAM.</p>
+        <p class="hint">Runs on-device too — inside this browser, on your GPU, with no app to install. First use downloads the model (1–4 GB) and caches it — later drafts start instantly. Needs a WebGPU-capable browser (Chrome/Edge). If your GPU has the VRAM for it, 7B/8B write noticeably better email than the 3B default. The 1B is a last resort: it is fast, but it repeats itself, flattens the layout and gets details wrong — use Ollama or Claude instead if your GPU can't manage 3B. If the GPU adapter has no f16 shader support (Chrome on Linux today), the f32 build of the same model is used automatically — slightly larger download and VRAM.</p>
+        <!-- Filled in by options.ts, and only on an adapter without f16 support. -->
+        <p class="hint hidden" data-el="localVramNote"></p>
+
+        <div class="testrow">
+          <button type="button" data-el="localTest">Test browser engine</button>
+          <button type="button" data-el="localDownload">Download model now</button>
+          <button type="button" data-el="localRemove">Remove download</button>
+          <span class="teststatus" data-el="localStatus"></span>
+        </div>
+        <p class="hint">Downloading here rather than mid-draft: it fetches the weights and loads them, so your first reply doesn't wait. It keeps going if you close this page. <b>Remove</b> deletes those weights from this browser to reclaim the disk space — nothing is lost but the download.</p>
       </section>
 
       <section class="card">

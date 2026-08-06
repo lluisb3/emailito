@@ -9,14 +9,23 @@
 // offscreen document loads, which probes WebGPU and logs "No available adapters"
 // on GPU-less machines before we can guard against it. Type-only import is safe.
 import type { AppConfig, MLCEngine } from '@mlc-ai/web-llm'
-import type { LocalGenerateMessage, OffscreenMessage, ToOffscreenMessage } from '../core/messages'
+import type {
+  LocalCheckResult,
+  LocalDeleteResult,
+  LocalGenerateMessage,
+  LocalWarmupMessage,
+  OffscreenMessage,
+  ToOffscreenMessage,
+} from '../core/messages'
+import { ADAPTER_ERRORS, type WebGpuFailure } from '../core/webgpu'
 import LOCAL_MODEL_IDS from '../core/local-models.json'
 
 // Cache the loaded engine per model so we only pay the (large) load once.
 let engine: MLCEngine | null = null
 let loadedModel: string | null = null
 
-type GpuAdapterLike = { features?: { has(f: string): boolean } }
+type GpuAdapterInfoLike = { vendor?: string; architecture?: string; device?: string; description?: string }
+type GpuAdapterLike = { features?: { has(f: string): boolean }; info?: GpuAdapterInfoLike }
 
 /**
  * True when the error means the cached engine is permanently dead rather than
@@ -70,9 +79,7 @@ function resolveModelForAdapter(model: string, adapter: GpuAdapterLike): string 
  */
 const ADAPTER_TIMEOUT_MS = 10_000
 
-type AdapterProbe =
-  | { ok: true; adapter: GpuAdapterLike }
-  | { ok: false; reason: 'no-webgpu' | 'no-adapter' | 'timeout' }
+type AdapterProbe = { ok: true; adapter: GpuAdapterLike } | { ok: false; reason: WebGpuFailure }
 
 async function probeAdapter(): Promise<AdapterProbe> {
   const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<GpuAdapterLike | null> } }).gpu
@@ -87,24 +94,37 @@ async function probeAdapter(): Promise<AdapterProbe> {
   return raced ? { ok: true, adapter: raced } : { ok: false, reason: 'no-adapter' }
 }
 
-const ADAPTER_ERRORS: Record<'no-webgpu' | 'no-adapter' | 'timeout', string> = {
-  'no-webgpu':
-    "This browser doesn't expose WebGPU, so the in-browser (Browser) engine can't run. " +
-    'Use Ollama or Claude, or on Linux enable chrome://flags/#enable-unsafe-webgpu and #enable-vulkan, then relaunch.',
-  'no-adapter':
-    "This device can't run the in-browser (Browser) engine — no WebGPU GPU adapter is available. " +
-    'Use Ollama or Claude (both work now), or on Linux enable chrome://flags/#enable-unsafe-webgpu and #enable-vulkan, then relaunch.',
-  timeout:
-    "WebGPU stopped responding on this machine — the graphics driver never answered, so the in-browser engine can't start. " +
-    'Restart Chrome and try again, or use Ollama or Claude in the meantime.',
-}
-
 // Only one on-device generation may run at a time: WebLLM shares one engine and
 // interleaving two streams (or loading two engines at once) corrupts output or
 // OOMs the GPU. `active` serializes requests; `activeRequestId` lets a newer
 // request or an ABORT cancel the current stream.
 let active: Promise<void> = Promise.resolve()
 let activeRequestId: string | null = null
+/**
+ * How many generations / warm-ups are holding the engine right now. Unlike
+ * `activeRequestId` — which keeps its value after a request ends, since it
+ * records who the engine belongs to — this returns to 0, so it can answer "is
+ * it safe to unload?" for the Remove button.
+ */
+let running = 0
+
+/** Run `job` on the single-engine queue, keeping `running` honest even if it throws. */
+function enqueue(job: () => Promise<void>) {
+  active = active
+    .then(async () => {
+      running++
+      try {
+        await job()
+      } finally {
+        running--
+      }
+    })
+    // Load-bearing: `active` is the queue itself, and a rejected promise makes
+    // every later .then() skip its callback outright — one unexpected throw
+    // would stop the offscreen document serving anything for the rest of its
+    // life, leaving the panel stuck on "Starting on-device model…" forever.
+    .catch(() => {})
+}
 
 function send(msg: OffscreenMessage) {
   chrome.runtime.sendMessage(msg)
@@ -131,17 +151,142 @@ function bundledAppConfig(prebuilt: AppConfig): AppConfig {
   }
 }
 
-async function getEngine(model: string, requestId: string): Promise<MLCEngine> {
+/**
+ * A short GPU name for the settings page ("nvidia ada"), when the browser is
+ * willing to say. Chrome masks these on some platforms and leaves the fields
+ * empty strings, so this returns undefined rather than an empty label.
+ */
+function describeAdapter(adapter: GpuAdapterLike): string | undefined {
+  const info = adapter.info
+  if (!info) return undefined
+  const label = info.description?.trim() || [info.vendor, info.architecture].filter(Boolean).join(' ').trim()
+  return label || undefined
+}
+
+/**
+ * The settings page's "Test browser engine" — the WebGPU counterpart of the
+ * Ollama connection test. Like that one it checks the two things that actually
+ * decide whether a draft will work (is the engine reachable, is the model
+ * present) and deliberately does NOT generate: warming a cold model means a
+ * multi-gigabyte download, which is not what a test button should trigger.
+ *
+ * Runs here rather than in the options page because this document is where the
+ * model really runs — same adapter, same cache, same bundled model config — so
+ * a pass here is evidence about the real path, not about a lookalike one.
+ */
+async function checkEnvironment(model: string): Promise<LocalCheckResult> {
+  const probe = await probeAdapter()
+  if (!probe.ok) return { ok: false, reason: probe.reason }
+
+  const resolvedModel = resolveModelForAdapter(model, probe.adapter)
+  const result: LocalCheckResult = {
+    ok: true,
+    resolvedModel,
+    f16: probe.adapter.features?.has('shader-f16') ?? false,
+    adapter: describeAdapter(probe.adapter),
+    cached: 'unknown',
+  }
+
+  const { prebuiltAppConfig, hasModelInCache } = await import('@mlc-ai/web-llm')
+  const appConfig = bundledAppConfig(prebuiltAppConfig)
+  result.vramMb = appConfig.model_list.find((m) => m.model_id === resolvedModel)?.vram_required_MB
+
+  try {
+    result.cached = await hasModelInCache(resolvedModel, appConfig)
+  } catch {
+    // Cache API unavailable or the record moved: leave 'unknown'. Reporting
+    // "not downloaded" here would be a guess dressed up as an answer.
+  }
+
+  try {
+    const { quota, usage } = await navigator.storage.estimate()
+    if (typeof quota === 'number') result.storageFreeBytes = Math.max(0, quota - (usage ?? 0))
+  } catch {
+    /* no quota API: the size warning is simply omitted */
+  }
+
+  return result
+}
+
+/**
+ * Which request ids should see engine-load progress, evaluated at send time
+ * because the answer changes mid-load. Callers decide:
+ *
+ * - a generation reports to whichever request is CURRENTLY being served, not to
+ *   its own id: if a newer request queued behind this load (Regenerate during a
+ *   download), the background relay only forwards messages matching the newest
+ *   id, so tagging with the stale id would leave that user watching a frozen
+ *   progress bar;
+ * - a settings warm-up reports to itself, and additionally to any generation
+ *   waiting behind it — otherwise a draft started mid-download would sit on
+ *   "Starting on-device model…" with no progress until the download finished.
+ */
+type ProgressTargets = () => string[]
+
+/**
+ * Delete a model's weights from this browser. Sweeps the Cache API by URL
+ * prefix rather than calling WebLLM's `deleteModelAllInfoInCache`, for two
+ * reasons: that helper reads the shard manifest with `fetchWithCache`, which
+ * DOWNLOADS it from huggingface.co when it isn't cached (a delete button must
+ * never open a network connection), and it only removes shards the manifest
+ * lists — leaving a half-finished download stranded on disk, which is exactly
+ * the case someone reclaiming space needs cleaned up.
+ *
+ * Both quantizations go: the user picked a model, not a build, and the f16/f32
+ * choice is made for them by the adapter.
+ */
+async function deleteCachedModel(model: string): Promise<LocalDeleteResult> {
+  const { prebuiltAppConfig, hasModelInCache } = await import('@mlc-ai/web-llm')
+  const appConfig = bundledAppConfig(prebuiltAppConfig)
+  const ids = [...new Set([model, model.replace('q4f16_1', 'q4f32_1')])]
+  // Every artifact lives under `<repo>/resolve/main/…`, so match on the repo URL
+  // plus a slash. The slash is the load-bearing part: WebLLM ships ids whose
+  // repo URL extends another's as a plain string (the `-1k` context variants
+  // share a repo today, but a future `…-MLC-v2` would not), and a bare
+  // startsWith would quietly delete a different model's weights.
+  const prefixes = ids
+    .map((id) => appConfig.model_list.find((m) => m.model_id === id)?.model)
+    .filter((url): url is string => typeof url === 'string')
+    .map((url) => (url.endsWith('/') ? url : `${url}/`))
+  if (!prefixes.length) return { ok: false, message: `Unknown model: ${model}` }
+
+  let entriesRemoved = 0
+  for (const name of await caches.keys()) {
+    const cache = await caches.open(name)
+    for (const req of await cache.keys()) {
+      if (prefixes.some((p) => req.url.startsWith(p)) && (await cache.delete(req))) entriesRemoved++
+    }
+  }
+
+  // Free the VRAM too if the weights we just deleted are the ones loaded — but
+  // never out from under a draft that is streaming right now.
+  let keptLoaded = false
+  if (loadedModel && ids.includes(loadedModel)) {
+    if (running === 0) discardEngine()
+    else keptLoaded = true
+  }
+
+  // Verify by effect rather than by "no exception was thrown": ask the same
+  // question the Test button asks, and report what it now answers.
+  let verifiedGone = true
+  for (const id of ids) {
+    try {
+      if (await hasModelInCache(id, appConfig)) verifiedGone = false
+    } catch {
+      /* unreadable cache — the caller is told only what was confirmed */
+    }
+  }
+  return { ok: true, entriesRemoved, verifiedGone, keptLoaded }
+}
+
+async function getEngine(model: string, progressTo: ProgressTargets): Promise<MLCEngine> {
   if (engine && loadedModel === model) return engine
 
-  // Engine-load progress is tagged with the id of the request CURRENTLY being
-  // served (activeRequestId), not the closure's requestId: if a newer request
-  // queued behind this load (Regenerate during a download), the background
-  // relay only forwards messages matching the newest id — tagging with the
-  // stale id would leave that user staring at a frozen progress bar.
-  const progressTo = () => activeRequestId ?? requestId
+  const status = (text: string, progress?: number) => {
+    for (const requestId of progressTo()) send({ requestId, type: 'LOCAL_STATUS', text, progress })
+  }
 
-  send({ requestId: progressTo(), type: 'LOCAL_STATUS', text: 'Loading on-device model (first run downloads it)…', progress: 0 })
+  status('Loading on-device model (first run downloads it)…', 0)
 
   // Switching models: free the old engine's GPU buffers first. Without the
   // unload the old model's VRAM stays allocated in this long-lived document
@@ -159,12 +304,7 @@ async function getEngine(model: string, requestId: string): Promise<MLCEngine> {
   engine = await CreateMLCEngine(model, {
     appConfig: bundledAppConfig(prebuiltAppConfig),
     initProgressCallback: (report) => {
-      send({
-        requestId: progressTo(),
-        type: 'LOCAL_STATUS',
-        text: report.text,
-        progress: typeof report.progress === 'number' ? report.progress : undefined,
-      })
+      status(report.text, typeof report.progress === 'number' ? report.progress : undefined)
     },
   })
   loadedModel = model
@@ -179,7 +319,7 @@ async function getEngine(model: string, requestId: string): Promise<MLCEngine> {
  */
 async function streamReply(msg: LocalGenerateMessage, model: string, onChunk: () => void): Promise<void> {
   const { requestId } = msg
-  const eng = await getEngine(model, requestId)
+  const eng = await getEngine(model, () => [activeRequestId ?? requestId])
 
   send({ requestId, type: 'LOCAL_STATUS', text: 'Writing your reply on-device…' })
   const stream = await eng.chat.completions.create({
@@ -274,21 +414,72 @@ async function handleGenerate(msg: LocalGenerateMessage) {
   }
 }
 
-chrome.runtime.onMessage.addListener((msg: ToOffscreenMessage, sender) => {
+/**
+ * Settings "Download model now" — the browser's `ollama pull`. Loads the model
+ * without generating, so the multi-gigabyte first-run download happens while
+ * the user is in settings expecting to wait, rather than in the middle of their
+ * first draft. Loading it also leaves the engine warm in VRAM, so the draft
+ * after this one starts immediately.
+ *
+ * Deliberately does NOT claim `activeRequestId`: that field means "the request
+ * the engine belongs to", and stealing it here would make a draft already
+ * streaming in a mail tab abandon itself mid-sentence.
+ */
+async function handleWarmup(msg: LocalWarmupMessage) {
+  const { requestId } = msg
+  try {
+    const probe = await probeAdapter()
+    if (!probe.ok) throw new Error(ADAPTER_ERRORS[probe.reason])
+
+    const model = resolveModelForAdapter(msg.model, probe.adapter)
+    if (model !== msg.model) {
+      send({
+        requestId,
+        type: 'LOCAL_STATUS',
+        text: 'This GPU adapter lacks f16 shader support — downloading the f32 build of the model instead.',
+      })
+    }
+    await getEngine(model, () =>
+      activeRequestId && activeRequestId !== requestId ? [requestId, activeRequestId] : [requestId],
+    )
+    send({ requestId, type: 'LOCAL_READY', model })
+  } catch (err) {
+    if (isEngineDead(err)) discardEngine()
+    send({ requestId, type: 'LOCAL_ERROR', message: err instanceof Error ? err.message : String(err) })
+  }
+}
+
+chrome.runtime.onMessage.addListener((msg: ToOffscreenMessage, sender, sendResponse) => {
   // Only ever act on messages from our own extension's contexts.
   if (sender.id !== chrome.runtime.id) return
+  if (msg?.type === 'LOCAL_CHECK') {
+    // Not queued behind `active`: the probe touches no engine state, and making
+    // the test button wait out a 4 GB download would defeat its purpose.
+    void checkEnvironment(msg.model)
+      .then(sendResponse)
+      .catch(() => sendResponse({ ok: false, reason: 'unreachable' } satisfies LocalCheckResult))
+    return true // async sendResponse: keep the channel open
+  }
+  if (msg?.type === 'LOCAL_WARMUP') {
+    // Queued like a generation — one engine, one load at a time — but without
+    // taking ownership of it (see handleWarmup).
+    enqueue(() => handleWarmup(msg))
+    return
+  }
+  if (msg?.type === 'LOCAL_DELETE') {
+    void deleteCachedModel(msg.model)
+      .then(sendResponse)
+      .catch((err) =>
+        sendResponse({ ok: false, message: err instanceof Error ? err.message : String(err) } satisfies LocalDeleteResult),
+      )
+    return true // async sendResponse: keep the channel open
+  }
   if (msg?.type === 'LOCAL_GENERATE') {
     // Mark this as the request that owns the engine, superseding any older one,
     // and run it after the current generation drains (serialized — never two at
     // once on the shared MLCEngine).
-    //
-    // The trailing .catch is load-bearing: `active` is the queue itself, and a
-    // rejected promise makes every later .then() skip its callback outright. One
-    // unexpected throw would therefore stop handleGenerate from ever running
-    // again for the life of this document — no status, no error, the panel just
-    // sits on "Starting on-device model…" forever. Keep the chain resolved.
     activeRequestId = msg.requestId
-    active = active.then(() => handleGenerate(msg)).catch(() => {})
+    enqueue(() => handleGenerate(msg))
   } else if (msg?.type === 'LOCAL_ABORT') {
     if (activeRequestId === msg.requestId) {
       activeRequestId = null
