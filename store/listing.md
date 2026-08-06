@@ -77,8 +77,10 @@ outlook.live.com, outlook.cloud.microsoft).
 
 REQUIREMENTS
 • Browser engine: a WebGPU-capable machine with ~3 GB of free VRAM (first use
-  downloads the model, ~2 GB, cached by the browser). Smaller and larger
-  models are selectable in settings.
+  downloads the model, ~2 GB, cached by the browser). Settings can test whether
+  your GPU can run it, download the model up front so no reply waits on it, and
+  remove it again to reclaim the space. Smaller and larger models are selectable
+  there too.
 • Ollama engine: the free Ollama app running locally.
 • Claude engine: your own Anthropic API key with API credit
   (console.anthropic.com — separate from a Claude.ai subscription).
