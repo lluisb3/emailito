@@ -12,7 +12,17 @@
 // script asks. No network, no data handling — see src/content/gmail-inboxsdk.ts.
 import '@inboxsdk/core/background.js'
 
-import { PORT_NAME, type ErrorCode, type GenerateMessage, type OffscreenMessage, type PortResponse } from './core/messages'
+import {
+  PORT_NAME,
+  type ErrorCode,
+  type GenerateMessage,
+  type LocalCheckResult,
+  type LocalDeleteResult,
+  type OffscreenMessage,
+  type PortResponse,
+  type ToOffscreenMessage,
+  type WarmupHandoff,
+} from './core/messages'
 import { cleanupLegacyStorageOnUpdate, getSettings, migrateOllamaDefaultOnUpdate } from './core/settings'
 import { buildSystemPrompt, buildUserPrompt, sanitizeDraft } from './core/prompt'
 import { generateCloud } from './core/cloud'
@@ -27,6 +37,14 @@ const OFFSCREEN_PATH = 'src/offscreen/offscreen.html'
  * offscreen.ts) plus the first status message, never the model load itself.
  */
 const FIRST_REPLY_TIMEOUT_MS = 30_000
+
+/**
+ * Ceiling for the settings page's browser-engine test. The probe inside the
+ * offscreen document is itself capped (10s on the adapter) and everything after
+ * it is local cache reads, so anything slower than this means the document
+ * never really came up — which is an answer in itself, not a reason to hang.
+ */
+const CHECK_TIMEOUT_MS = 20_000
 
 let creatingOffscreen: Promise<void> | null = null
 
@@ -49,6 +67,43 @@ async function ensureOffscreen(): Promise<void> {
     await creatingOffscreen
   } finally {
     creatingOffscreen = null
+  }
+}
+
+/**
+ * Ask the offscreen document a question and wait for its answer, bringing it up
+ * first exactly the way a real draft would. Returns `fallback` for every
+ * failure — a dead document, a silent one, a rejected send — so the settings
+ * page always has something true to render.
+ */
+async function askOffscreen<T>(msg: ToOffscreenMessage, fallback: T): Promise<T> {
+  try {
+    await ensureOffscreen()
+    const TIMED_OUT = Symbol('timeout')
+    const res = await Promise.race([
+      chrome.runtime.sendMessage(msg),
+      new Promise<typeof TIMED_OUT>((r) => setTimeout(() => r(TIMED_OUT), CHECK_TIMEOUT_MS)),
+    ])
+    if (res === TIMED_OUT || !res) return fallback
+    return res as T
+  } catch {
+    return fallback
+  }
+}
+
+/**
+ * Settings "Download model now": hand the warm-up to the offscreen document and
+ * report only whether it got there. Progress and completion reach the settings
+ * page directly as LOCAL_STATUS / LOCAL_READY broadcasts carrying its own
+ * requestId — the page outlives nothing here, so there is no relay to keep.
+ */
+async function startWarmup(requestId: string, model: string): Promise<WarmupHandoff> {
+  try {
+    await ensureOffscreen()
+    await chrome.runtime.sendMessage({ type: 'LOCAL_WARMUP', requestId, model })
+    return { ok: true }
+  } catch {
+    return { ok: false, message: 'Could not reach the browser engine. Reload the extension and try again.' }
   }
 }
 
@@ -207,7 +262,22 @@ chrome.runtime.onInstalled.addListener((details) => {
 
 // Content scripts can't open the options page directly; relay the request —
 // but only from our own extension's contexts.
-chrome.runtime.onMessage.addListener((msg, sender) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (sender.id !== chrome.runtime.id) return
   if (msg?.type === 'OPEN_OPTIONS') chrome.runtime.openOptionsPage()
+  else if (msg?.type === 'CHECK_LOCAL') {
+    const unreachable: LocalCheckResult = { ok: false, reason: 'unreachable' }
+    void askOffscreen<LocalCheckResult>({ type: 'LOCAL_CHECK', model: msg.model }, unreachable).then(sendResponse)
+    return true // async sendResponse: keep the channel open
+  } else if (msg?.type === 'DELETE_LOCAL') {
+    const unreachable: LocalDeleteResult = {
+      ok: false,
+      message: 'Could not reach the browser engine. Reload the extension and try again.',
+    }
+    void askOffscreen<LocalDeleteResult>({ type: 'LOCAL_DELETE', model: msg.model }, unreachable).then(sendResponse)
+    return true // async sendResponse: keep the channel open
+  } else if (msg?.type === 'WARMUP_LOCAL') {
+    void startWarmup(msg.requestId, msg.model).then(sendResponse)
+    return true // async sendResponse: keep the channel open
+  }
 })

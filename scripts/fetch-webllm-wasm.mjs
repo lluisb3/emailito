@@ -31,6 +31,21 @@ if (missing.length) {
   process.exit(1)
 }
 
+// VRAM per bundled model, straight from the same records — the settings
+// dropdown shows these, and hand-typed figures had already drifted (Phi 3.5
+// mini's f32 build needs 5.4 GB, the label claimed 4). Both quantizations are
+// emitted because the f32 sibling is what a GPU without shader-f16 actually
+// loads. Regenerated on every build, so a WebLLM upgrade that moves a number
+// shows up as a diff in this file instead of as a wrong label in the UI.
+const vram = Object.fromEntries(
+  records
+    .filter((m) => typeof m.vram_required_MB === 'number')
+    .sort((a, b) => a.model_id.localeCompare(b.model_id))
+    .map((m) => [m.model_id, m.vram_required_MB]),
+)
+const vramPath = path.join(root, 'src', 'core', 'model-vram.json')
+await writeFile(vramPath, `${JSON.stringify(vram, null, 2)}\n`)
+
 await mkdir(outDir, { recursive: true })
 
 for (const m of records) {
