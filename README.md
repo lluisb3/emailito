@@ -138,6 +138,14 @@ content script (Gmail / Outlook web)  ⇄  background service worker (router)
       Console property, so no custom domain was needed. Verified with the
       HTML-file method; `docs/google603ac5804d90c1e5.html` must stay put or
       the property un-verifies.
+- [ ] Interface localization — Spanish, French, Italian, German — via MV3
+      `_locales` + `chrome.i18n`, plus the store listing's own per-locale copy.
+      Note what is *not* missing: the **drafts already follow the language of
+      the email**. `buildSystemPrompt` tells the model "Match the language of
+      the incoming email" (and "Match the language of the thread" for
+      summaries), which is part of why Qwen 2.5 is the default browser model —
+      Llama 3.2 officially covers eight languages, Qwen 2.5 covers far more.
+      English-only is emailito's own UI: panel labels, tone names, settings.
 - [ ] Multi-provider cloud (BYO key for OpenAI / Gemini alongside Claude):
       one API adapter per provider, and the extra hosts added as
       *optional* host permissions requested only when the user picks that
