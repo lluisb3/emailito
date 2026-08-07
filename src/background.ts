@@ -266,6 +266,11 @@ chrome.runtime.onInstalled.addListener((details) => {
   }
 })
 
+// The toolbar icon had no popup and no handler, so clicking it did nothing at
+// all. Drafting is started from the launcher inside the mail tab, so the useful
+// job for the icon is the one Chrome gives no other one-click route to: settings.
+chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage())
+
 // Content scripts can't open the options page directly; relay the request —
 // but only from our own extension's contexts.
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {

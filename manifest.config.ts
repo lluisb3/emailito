@@ -19,7 +19,10 @@ export default defineManifest({
     '128': 'icons/icon-128.png',
   },
   action: {
-    default_title: 'emailito — draft a reply',
+    // Clicking opens settings (see the onClicked handler in background.ts).
+    // Drafting starts from the launcher inside the mail tab, so the tooltip
+    // must not promise something the click does not do.
+    default_title: 'emailito — settings',
     default_icon: { '16': 'icons/icon-16.png', '32': 'icons/icon-32.png', '48': 'icons/icon-48.png' },
   },
   // storage: save settings (mode, tone, signature, BYO key) locally.

@@ -115,10 +115,22 @@
 
       <section class="card">
         <h2>Drafting preferences</h2>
+
+        <!-- The two sign-off fields belong next to each other: with the tone
+             dropdown between them they read as three unrelated settings, and
+             which one wins was anybody's guess. -->
+        <h3 class="subhead">How your replies end</h3>
         <label class="field">Your name
           <input type="text" data-el="userName" placeholder="e.g. John Smith" />
         </label>
-        <p class="hint">Used to sign your replies (so drafts say your name instead of "[Your Name]"). Leave blank to end with just a closing line.</p>
+        <p class="hint">Signs off your drafts — and it is what gets written if a model reaches for "[Your Name]". Leave blank to end with a closing line and no name at all.</p>
+
+        <label class="field">Signature block (optional)
+          <textarea data-el="signature" rows="3" placeholder="Best regards,&#10;John Smith&#10;Emailito Inc."></textarea>
+        </label>
+        <p class="hint">Fill this in and replies end with exactly these lines, closing included — your name above is then only used to repair placeholders. Leave it empty unless you want a title or company under your name.</p>
+
+        <h3 class="subhead">Tone</h3>
         <label class="field">Default tone
           <select data-el="tone">
             <option value="professional">professional</option>
@@ -129,9 +141,7 @@
             <option value="direct">direct</option>
           </select>
         </label>
-        <label class="field">Full signature (optional, overrides name)
-          <textarea data-el="signature" rows="3" placeholder="Best regards,&#10;John Smith&#10;Emailito Inc."></textarea>
-        </label>
+        <p class="hint">Where the panel's tone picker starts. You can pick a different tone for any single reply there without coming back here.</p>
       </section>
 
       <div class="savebar">
