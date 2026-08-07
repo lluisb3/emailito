@@ -174,12 +174,14 @@
       How <em>well</em> it writes that language is a model-size question, and a
       sharper one than for English. Qwen 2.5 is the default browser model partly
       for this reason — Llama 3.2 officially covers eight languages, Qwen 2.5
-      covers far more. At 3B the big Romance languages come out well. German and
-      other harder cases are recognisably German but grammatically rough at that
-      size, and the fix is a 7B/8B, Ollama, or Claude rather than a better
-      prompt. Summaries hold up better than replies everywhere, because a
-      summary recombines wording already in the thread while a reply has to
-      invent sentences from scratch.
+      covers far more. English is the most reliable, and Spanish and French read
+      well in our own testing. Italian and German are understandable on the 3B
+      default but drift: a word from the wrong language slips into an otherwise
+      fluent draft, and details can come back wrong. On a 7B/8B, Ollama or Claude
+      both are clean. Languages we have not tested may be rougher still, so try
+      your own before relying on it. Summaries hold up better than replies
+      everywhere, because a summary recombines wording already in the thread
+      while a reply has to invent sentences from scratch.
     </p>
   </section>
 

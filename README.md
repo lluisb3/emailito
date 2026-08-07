@@ -13,10 +13,10 @@
   <a href="https://lluisb3.github.io/emailito/">Website</a>
 </p>
 
-Drafts and summaries come back in **the language of the email** — no setting,
-the model is told to match. How well it writes that language depends on its
-size: at 3B the big Romance languages are good, harder ones like German are
-recognisably right but rough, and a 7B/8B or Claude closes the gap. See the
+Drafts and summaries come back in **the language of the email** — no setting, the
+language is detected rather than guessed. English is the most reliable; Spanish
+and French tested well; Italian and German work but drift on the 3B default and
+are clean on a 7B/8B or Claude. See the
 [model guide](https://lluisb3.github.io/emailito/models.html#languages).
 
 ## The privacy model (read this)
