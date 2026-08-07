@@ -25,6 +25,7 @@ import {
 } from './core/messages'
 import { cleanupLegacyStorageOnUpdate, getSettings, migrateOllamaDefaultOnUpdate } from './core/settings'
 import { buildSystemPrompt, buildUserPrompt, sanitizeDraft } from './core/prompt'
+import { detectLanguageName } from './core/language'
 import { generateCloud } from './core/cloud'
 import { generateOllama } from './core/ollama'
 
@@ -133,8 +134,13 @@ chrome.runtime.onConnect.addListener((port) => {
       const settings = await getSettings()
       const mode = msg.mode ?? settings.mode
       const task = msg.request.task
-      const system = buildSystemPrompt({ task, userName: settings.userName, signature: settings.signature })
-      const user = buildUserPrompt(msg.request)
+      // Detected here, once, and handed to both prompt builders: naming the
+      // language outright is the only formulation the small on-device models
+      // actually obey (see src/core/language.ts). Costs no network and no
+      // permission — it is Chrome's own detector.
+      const language = await detectLanguageName(msg.request.thread.map((m) => m.text).join('\n\n'))
+      const system = buildSystemPrompt({ task, userName: settings.userName, signature: settings.signature, language })
+      const user = buildUserPrompt(msg.request, language)
       // sanitizeDraft is reply-specific placeholder surgery ([Your Name] etc.);
       // summaries may legitimately contain bracketed text, leave them alone.
       const finalize = (text: string) =>

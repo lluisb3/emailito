@@ -51,6 +51,26 @@ that were wrong for the build it actually loads.
   actually get. The hand-written labels had drifted: Phi 3.5 mini's f32 build
   needs 5.4 GB where the label promised 4, on a card the label had convinced the
   user was big enough.
+- **Bug-fix: summaries came back in English** whatever language the thread was
+  in — shipped that way since summarization landed, and found only because the
+  store listing was about to advertise the behaviour. Two causes. The rule
+  ("Match the language of the thread") was buried at the head of the
+  faithfulness line and simply ignored; and the required output format named an
+  English heading, `an "Action items" list`, which anchored the whole summary to
+  English. Replies were never affected — their prompt contains no English output
+  literal, which is exactly why the two paths diverged.
+- **The thread's language is now detected in code, not inferred by the model.**
+  `chrome.i18n.detectLanguage` (Chrome's own detector — no permission, no
+  network, nothing added to the package) names the language, and the prompt says
+  "Write the summary in German." outright, in both the system prompt and the
+  final line before generation. Three abstract phrasings were tried first and
+  all failed: two were ignored, and the one that illustrated the rule with
+  example languages made the model answer *Spanish* threads *in German* — a
+  small model treats named examples as targets, not illustrations. Detection is
+  discarded below 60% confidence or 40 characters, falling back to the old
+  wording. Summary headings now appear in the thread's language
+  ("Aktionen:", "Sumario:"), and the browser 3B stopped emitting invented German
+  words in replies.
 - **Renamed the settings section** "On-device model" → **"Browser model
   (WebGPU)"**. Ollama is on-device too, so the old heading described both while
   naming one, and implied the browser engine was the only local option. The

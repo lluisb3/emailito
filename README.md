@@ -13,6 +13,12 @@
   <a href="https://lluisb3.github.io/emailito/">Website</a>
 </p>
 
+Drafts and summaries come back in **the language of the email** — no setting,
+the model is told to match. How well it writes that language depends on its
+size: at 3B the big Romance languages are good, harder ones like German are
+recognisably right but rough, and a 7B/8B or Claude closes the gap. See the
+[model guide](https://lluisb3.github.io/emailito/models.html#languages).
+
 ## The privacy model (read this)
 
 emailito is **not** end-to-end encrypted, and it never claims to be. An AI has
@@ -84,6 +90,7 @@ content script (Gmail / Outlook web)  ⇄  background service worker (router)
 | `src/core/prompt.ts` | prompt building + draft sanitising, shared by all engines |
 | `src/core/messages.ts` | message protocol across the three extension contexts |
 | `src/core/webgpu.ts` | WebGPU failure reasons + their wording, shared by panel and settings |
+| `src/core/language.ts` | detects the thread's language so the prompt can name it |
 | `src/core/stream.ts` | line-stream reader for SSE (Claude) and NDJSON (Ollama) |
 | `src/core/settings.ts`, `types.ts` | settings storage/migrations, shared domain types |
 | `src/options/` | settings + privacy explainer |

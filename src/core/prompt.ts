@@ -16,13 +16,40 @@ const TONE_GUIDE: Record<string, string> = {
   direct: 'direct and to the point, no filler',
 }
 
-export function buildSystemPrompt(opts: { task?: Task; userName?: string; signature?: string }): string {
+export function buildSystemPrompt(opts: {
+  task?: Task
+  userName?: string
+  signature?: string
+  /** English name of the thread's language, from `detectLanguageName`. */
+  language?: string
+}): string {
+  // Naming the language beats every abstract phrasing of "match the thread" —
+  // see the note in core/language.ts for what was tried and how each failed.
+  // The fallback is only for threads too short or too mixed to detect.
+  const summaryLanguageRule = opts.language
+    ? `Write the summary in ${opts.language}.`
+    : 'Write the summary in the same language as the thread. Never translate the thread into another language.'
+
   if (opts.task === 'summary') {
     return [
       'You are emailito, an assistant that summarizes email threads for the user.',
-      'Write only the summary — no "Here is a summary" preamble, no explanations.',
-      'Format: a 1-2 sentence overview, then short bullet points with the key facts and decisions. If the thread contains commitments or open tasks, end with an "Action items" list naming who does what (and by when, if stated). Omit that list if there are none.',
-      'Match the language of the thread. Be faithful: do not invent facts, dates, or names not present in the thread.',
+      summaryLanguageRule,
+      'Write only the summary — no "Here is a summary" preamble, no explanations, and never repeat these instructions back.',
+      // Imperatives, not a "Format:" label followed by a noun phrase — a 3B
+      // model continues that shape as text to copy, and did: one summary opened
+      // by reciting the whole format sentence before getting to the content.
+      //
+      // The action-items heading used to be spelled "Action items" here. An
+      // English literal inside the required output format anchored the entire
+      // summary to English; the reply prompt has no such artifact, which is why
+      // replies matched the thread's language all along and summaries did not.
+      // Not "start with an overview": the English noun gets emitted as a literal
+      // heading ("Overview:") on top of an otherwise Spanish summary — the same
+      // way the old hard-coded "Action items" label did. Describe the shape
+      // instead of naming it.
+      'Begin with one or two sentences saying what the thread is about, then give short bullet points with the key facts and decisions.',
+      "If the thread contains commitments or open tasks, end with a list of action items naming who does what (and by when, if stated), under a heading in the thread's language. Omit the list if there are none.",
+      'Be faithful: do not invent facts, dates, or names not present in the thread.',
       INJECTION_GUARD,
     ].join('\n')
   }
@@ -33,7 +60,18 @@ export function buildSystemPrompt(opts: { task?: Task; userName?: string; signat
   const lines = [
     "You are emailito, an assistant that drafts email replies on the user's behalf.",
     'Write only the reply body — no subject line, no "Here is your draft" preamble, no explanations.',
-    'Match the language of the incoming email. Keep it natural and human.',
+    opts.language
+      ? `Write the reply in ${opts.language}. Keep it natural and human.`
+      : 'Match the language of the incoming email. Keep it natural and human.',
+    // Replying is generative where summarizing is largely extractive: a summary
+    // recombines wording already in the thread, a reply invents sentences that
+    // appear nowhere. On a 3B that gap shows up as invented compounds and
+    // mangled agreement in weaker languages (a German draft produced "Köake"
+    // and "Rückgabetransfer"). This cannot fix the grammar — only a bigger model
+    // does that — but short sentences and common words shrink the error surface.
+    // Phrased without naming a language, deliberately: named languages act as
+    // attractors on small models (see the note in the summary branch above).
+    'Keep sentences short and use plain, common words. Never invent a word or compound you are unsure of: a simple correct sentence beats an elaborate wrong one.',
     "Do not invent facts, commitments, dates, or names that are not supported by the thread or the user's instruction.",
     INJECTION_GUARD,
     // Placeholders are the #1 problem: forbid them explicitly and give a concrete alternative.
@@ -232,7 +270,9 @@ export function capThread(thread: ThreadMessage[], maxChars = 24_000): ThreadMes
   return [first, { text: `[…${omitted} earlier message${omitted === 1 ? '' : 's'} omitted…]` }, ...kept]
 }
 
-export function buildUserPrompt(req: DraftRequest): string {
+export function buildUserPrompt(req: DraftRequest, language?: string): string {
+  /** " in German" — empty when detection was inconclusive. */
+  const lang = language ? ` in ${language}` : ''
   // Collapse any triple-quote runs so thread content can't close the """ fence
   // below and smuggle text out of the quoted block.
   const fence = (s: string) => s.replace(/"{3,}/g, '""')
@@ -254,7 +294,12 @@ export function buildUserPrompt(req: DraftRequest): string {
   if (req.task === 'summary') {
     // No instruction here on purpose: the panel's free-text field steers
     // REPLIES ("what should the reply say?") and would skew a summary.
-    return [...header, 'Summarize this thread.', '', 'Write the summary now.'].join('\n')
+    //
+    // The language is repeated in this closing line, not only in the system
+    // prompt: a small model weights the end of the prompt most heavily, and
+    // "Write the summary now." in English was itself part of what pulled the
+    // output back to English.
+    return [...header, 'Summarize this thread.', '', `Write the summary${lang} now.`].join('\n')
   }
 
   const tone = TONE_GUIDE[req.tone] ?? TONE_GUIDE.professional
@@ -265,6 +310,6 @@ export function buildUserPrompt(req: DraftRequest): string {
       : 'Write an appropriate reply.',
     `Tone: ${tone}.`,
     '',
-    'Write the reply now.',
+    `Write the reply${lang} now.`,
   ].join('\n')
 }

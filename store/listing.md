@@ -49,10 +49,12 @@ WHAT IT DOES
   long conversations — the private alternative to cloud AI overviews.
 • Insert the draft straight into the reply box, or copy it. You always
   review before sending.
-• Answers in the language of the email. Reply to a Spanish or German thread
+• Answers in the language of the email. Reply to a Spanish or French thread
   and the draft comes back in that language — nothing to switch on, and
-  summaries follow the thread's language too. (emailito's own interface is
-  English for now.)
+  summaries follow the thread's language too. Non-English mail is where model
+  size shows most: the default browser 3B is fine for the big Romance
+  languages, and a 7B/8B or Claude handles the rest far better. (emailito's own
+  interface is English for now.)
 
 THREE ENGINES — YOU CHOOSE WHERE YOUR EMAIL GOES
 • Browser (default when your device supports it): a compact model runs

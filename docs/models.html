@@ -163,6 +163,26 @@
     </p>
   </section>
 
+  <section id="languages">
+    <h2>Languages</h2>
+    <p class="body">
+      emailito writes in the language of the mail you are answering — a Spanish
+      thread gets a Spanish draft, and summaries follow the thread's language
+      too. There is no setting for it: the model is told to match, every time.
+    </p>
+    <p class="body">
+      How <em>well</em> it writes that language is a model-size question, and a
+      sharper one than for English. Qwen 2.5 is the default browser model partly
+      for this reason — Llama 3.2 officially covers eight languages, Qwen 2.5
+      covers far more. At 3B the big Romance languages come out well. German and
+      other harder cases are recognisably German but grammatically rough at that
+      size, and the fix is a 7B/8B, Ollama, or Claude rather than a better
+      prompt. Summaries hold up better than replies everywhere, because a
+      summary recombines wording already in the thread while a reply has to
+      invent sentences from scratch.
+    </p>
+  </section>
+
   <section>
     <h2>The first run</h2>
     <p class="body">
