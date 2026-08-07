@@ -87,7 +87,10 @@ REQUIREMENTS
   Settings can test whether your GPU can run it, download it up front so
   no reply waits on it, and remove it again to reclaim the space.
   Smaller and larger models are selectable there too.
-• Ollama engine: the free Ollama app running locally.
+• Ollama engine: the free Ollama app running locally, launched so it will
+  accept the extension (one environment variable — emailito's settings
+  page has the exact command, and a Test connection button that tells you
+  if it is wrong).
 • Claude engine: your own Anthropic API key with API credit
   (console.anthropic.com — separate from a Claude.ai subscription).
 
