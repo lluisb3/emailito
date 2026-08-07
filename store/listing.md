@@ -49,12 +49,12 @@ WHAT IT DOES
   long conversations — the private alternative to cloud AI overviews.
 • Insert the draft straight into the reply box, or copy it. You always
   review before sending.
-• Writes in the language of the email. A thread in another language gets a draft
-  — and a summary — in that language, with nothing to switch on. English is the
-  most reliable; Spanish and French read well in our testing; Italian, German and
-  less common languages work but lean much harder on which model you pick, where
-  a 7B/8B or Claude clearly beats the 3B default. Worth trying on your own mail
-  before you rely on it. (emailito's own interface is English for now.)
+• Writes in the language of the email — the draft and the summary come
+  back in the thread's language, with nothing to switch on. English is
+  the most reliable, Spanish and French read well; Italian, German and
+  less common languages work but lean harder on the model you pick, and
+  a 7B/8B or Claude clearly beats the 3B default. Worth trying on your
+  own mail first. (emailito's own interface is English for now.)
 
 THREE ENGINES — YOU CHOOSE WHERE YOUR EMAIL GOES
 • Browser (default when your device supports it): a compact model runs
@@ -82,11 +82,11 @@ Gmail (mail.google.com) and Outlook on the web (outlook.office.com,
 outlook.live.com, outlook.cloud.microsoft).
 
 REQUIREMENTS
-• Browser engine: a WebGPU-capable machine with ~3 GB of free VRAM (first use
-  downloads the model, ~2 GB, cached by the browser). Settings can test whether
-  your GPU can run it, download the model up front so no reply waits on it, and
-  remove it again to reclaim the space. Smaller and larger models are selectable
-  there too.
+• Browser engine: a WebGPU-capable machine with ~3 GB of free VRAM
+  (first use downloads the model, ~2 GB, cached by the browser).
+  Settings can test whether your GPU can run it, download it up front so
+  no reply waits on it, and remove it again to reclaim the space.
+  Smaller and larger models are selectable there too.
 • Ollama engine: the free Ollama app running locally.
 • Claude engine: your own Anthropic API key with API credit
   (console.anthropic.com — separate from a Claude.ai subscription).
